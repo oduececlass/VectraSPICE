@@ -51,6 +51,7 @@
       <nav class="nav-links" aria-label="Sections">
         <a href="#workbench">Workbench</a>
         <a href="#volt">VOLT engine</a>
+        <a href="#videos">Videos</a>
         <a href="#library">Lab library</a>
         <a href="#educators">Educators</a>
       </nav>
@@ -78,6 +79,7 @@
     <div id="mobileMenu" class="mobile-menu hidden">
       <a href="#workbench">Workbench</a>
       <a href="#volt">VOLT engine</a>
+      <a href="#videos">Videos</a>
       <a href="#poee">Guided loop</a>
       <a href="#library">Lab library</a>
       <a href="#benchmarks">Benchmarks</a>
@@ -425,6 +427,51 @@
       </div>
     </section>
 
+    <!-- Video walkthroughs -->
+    <section id="videos" class="band band-surface">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Watch a full Studio session</h2>
+          <p class="lede">Narrated screen recordings of VectraSPICE 0.18. Follow along in Studio, pausing after each step to try it yourself.</p>
+        </div>
+        <div class="videos">
+          <article class="video-card">
+            <video controls preload="none" playsinline poster="assets/images/videos/rc-filter-build.jpg" aria-label="Build and test an RC filter">
+              <source src="videos/VectraSPICE0.18-RC-Filter-Circuit-Build.mp4" type="video/mp4" />
+              Your browser cannot play this video. <a href="videos/VectraSPICE0.18-RC-Filter-Circuit-Build.mp4">Download the MP4</a>.
+            </video>
+            <div class="video-meta">
+              <span class="video-dur">7:00</span>
+              <h3>Build and test an RC filter</h3>
+              <p>Place parts, wire them, and run the circuit. Then read the step response on the oscilloscope, the cutoff on a Bode plot, and the same circuit on the breadboard.</p>
+            </div>
+          </article>
+          <article class="video-card">
+            <video controls preload="none" playsinline poster="assets/images/videos/volt-visual-aids.jpg" aria-label="Explain an LED circuit with VOLT visual aids">
+              <source src="videos/VectraSPICE0.18-VOLT-Visual-Aids.mp4" type="video/mp4" />
+              Your browser cannot play this video. <a href="videos/VectraSPICE0.18-VOLT-Visual-Aids.mp4">Download the MP4</a>.
+            </video>
+            <div class="video-meta">
+              <span class="video-dur">7:24</span>
+              <h3>Explain an LED circuit with VOLT visual aids</h3>
+              <p>Tour the Vision, Operation, Law and Troubleshoot lenses on one LED circuit, ending with a hidden-fault challenge.</p>
+            </div>
+          </article>
+          <article class="video-card">
+            <video controls preload="none" playsinline poster="assets/images/videos/results-plots.jpg" aria-label="Read results: scope, plots, SPICE Lab and analyzer">
+              <source src="videos/VectraSPICE0.18-Results-Plots-SPICE-Lab-Analyzer.mp4" type="video/mp4" />
+              Your browser cannot play this video. <a href="videos/VectraSPICE0.18-Results-Plots-SPICE-Lab-Analyzer.mp4">Download the MP4</a>.
+            </video>
+            <div class="video-meta">
+              <span class="video-dur">11:10</span>
+              <h3>Read results: scope, plots, SPICE Lab and analyzer</h3>
+              <p>Use channels, cursors and plot controls on a BJT common-emitter amplifier. Then open SPICE Lab for expressions, FFT and X–Y plots, and the waveform analyzer for automatic measurements.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- Guided investigation loop -->
     <section id="poee" class="band band-deep">
       <div class="wrap">
@@ -569,6 +616,10 @@
               <p>Yes. VectraSPICE embeds ngspice-46 in WebAssembly and parses standard <span class="code">.MODEL</span> and <span class="code">.SUBCKT</span> definitions, including BSIM3 MOSFETs, Ebers-Moll BJTs, and vendor op-amp macromodels.</p>
             </details>
             <details>
+              <summary>What license covers the ngspice engine inside VectraSPICE?</summary>
+              <p>Studio runs an unmodified build of ngspice-46, compiled to WebAssembly. ngspice is free software under the Modified BSD license, with a few components under other open-source licenses such as LGPL. The full notices ship with Studio and are listed in the <a href="THIRD-PARTY-NOTICES.txt">open-source licenses and attribution</a>. Questions: <a href="mailto:support@vectraspice.com">support@vectraspice.com</a>.</p>
+            </details>
+            <details>
               <summary>Does VectraSPICE work offline and protect student privacy (FERPA)?</summary>
               <p>All circuit simulation runs locally on the student&rsquo;s device through WebAssembly. No student netlists are sent to third-party servers, and the LTI 1.3 integration is FERPA and GDPR compliant.</p>
             </details>
@@ -581,8 +632,8 @@
               <p>Students can build and probe circuits in Studio using ngspice-46. The <a href="#benchmarks">workbench checks</a> describe how the three analytical examples on this page are validated against ngspice.</p>
             </details>
             <details>
-              <summary>How is academic pilot pricing structured?</summary>
-              <p>Individual educators can run a free full-semester pilot for up to 120 students with LTI 1.3 and VOLT enabled. Departmental site licenses are priced per active seat, with no hidden IT fees.</p>
+              <summary>Is there a cost for a course or department?</summary>
+              <p>No. VectraSPICE is free for students, educators and departments, with no seat licenses or IT fees. Individual educators can run a free full-semester pilot for up to 120 students with LTI 1.3 and VOLT enabled.</p>
             </details>
           </div>
         </div>
@@ -610,6 +661,7 @@
         <div>
           <svg class="logo" viewBox="0 0 280 56" role="img" aria-label="VectraSPICE"><use href="#vs-logo" /></svg>
           <p>Engineering-grade browser SPICE simulation, synchronized breadboarding, and VOLT visual diagnostics for universities and hardware teams.</p>
+          <p class="foot-contact">Questions or support: <a href="mailto:support@vectraspice.com">support@vectraspice.com</a></p>
         </div>
         <nav class="foot-links" aria-label="Footer">
           <a href="VectraSPICE.html">Full Studio</a>
@@ -618,14 +670,18 @@
           <a href="#poee">Guided loop</a>
           <a href="#library">Lab library</a>
           <a href="#benchmarks">Benchmarks</a>
+          <a href="#videos">Videos</a>
           <button type="button" data-open="docsModal">Docs</button>
           <button type="button" data-open="pilotModal">Academic pilot</button>
+          <a href="mailto:support@vectraspice.com">Support</a>
+          <a href="THIRD-PARTY-NOTICES.txt">Open-source licenses</a>
         </nav>
       </div>
       <div class="foot-base">
         <span>&copy; 2026 VectraSPICE Labs. All rights reserved.</span>
         <span class="mono">VectraSPICE v1.1 &middot; ngspice-46 WASM &middot; Client-Side MNA</span>
       </div>
+      <p class="foot-legal">Simulation runs on <a href="https://ngspice.sourceforge.io/" rel="noopener">ngspice</a>, free software by the ngspice team, used under its Modified BSD license. Some ngspice components carry other open-source licenses. See the <a href="THIRD-PARTY-NOTICES.txt">open-source licenses and attribution</a>. VectraSPICE is not affiliated with or endorsed by the ngspice project.</p>
     </div>
   </footer>
 
