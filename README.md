@@ -18,3 +18,5 @@ The site is plain HTML, CSS and JavaScript with no build step. Only the fonts lo
 - `assets/css/workbench.css`: the live workbench
 - `assets/js/workbench.js`: circuit model, schematic and breadboard sync, scope and Bode renderer
 - `assets/js/site.js`: POEE loop, lab library, dialogs, menu, forms
+- `videos/`: narrated Studio walkthrough videos (MP4), with posters in `assets/images/videos/`
+- `THIRD-PARTY-NOTICES.txt`: ngspice and WebAssembly build license notices
