@@ -18,6 +18,7 @@
 
 /* Tool buttons, switches and select */
 .tool-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--raised); color: var(--ink); font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: border-color .15s, background-color .15s; }
+#runPauseLabel { min-inline-size: 5ch; text-align: start; }
 .tool-btn:hover { border-color: var(--teal); }
 .tool-btn-quiet { border-radius: 8px; color: var(--ink-2); }
 .tool-btn-quiet:hover { color: var(--ink); }
@@ -207,6 +208,24 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px co
 
 
 #schematicSvg { color: #23364a; }
+
+#poeeBanner { display: grid; justify-content: stretch; gap: 9px; padding: 14px 18px; }
+#poeeBanner p, .study-readings { margin: 0; }
+.study-question { font-size: 16px; font-weight: 620; line-height: 1.45; }
+.study-comparison, .study-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; }
+.study-foot, .study-note-box small { color: var(--ink-2); font-size: 13px; }
+.study-readings { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.study-readings div { display: flex; gap: 7px; align-items: baseline; }
+.study-readings dt { color: var(--ink-2); }
+.study-readings dd { margin: 0; font: 600 14px var(--mono); }
+#poeeBanner .predict button, #poeeBanner .study-next { min-height: 42px; }
+#poeeBanner .predict button[aria-pressed="true"] { background: var(--teal-btn); color: var(--on-teal); border-color: var(--teal-btn); }
+#poeeBanner .study-next { padding: 5px 10px; color: var(--teal-ink); background: transparent; border: 0; cursor: pointer; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+#poeeBanner summary { width: fit-content; cursor: pointer; }
+.study-note-box { display: grid; gap: 5px; padding: 0 18px 14px; background: var(--teal-soft); }
+.study-note-box[hidden] { display: none; }
+.study-note-box label { font-size: 14px; font-weight: 650; }
+.study-note-box textarea { width: 100%; max-width: 75ch; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 7px; resize: vertical; background: var(--raised); color: var(--ink); font: inherit; }
 #voltXrayGroup .xr-markers { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 19; }
 #voltXrayGroup .xr-rim { stroke: #103a24; }
 #voltXrayGroup .xr-core, #voltXrayGroup .xr-arrow { stroke: #9bff69; }

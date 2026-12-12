@@ -7,16 +7,18 @@
   let allowCurrentMotion = true;
 
   const DEFAULTS = { RL: 2000, freq: 1000, amp: 2.0 };
+  const BJT = { gm: 0.006, rPi: 20000 };
 
   const state = {
     topo: 'lpf',          // 'lpf' | 'rc' | 'bjt'
     wave: 'sine',         // 'sine' | 'square'
-    running: true,
+    running: false,
+    hasRun: false,
     voltXray: true,
     thermalMap: true,
     diffProbe: false,
     fault: 'normal',      // 'normal' | 'open_c1' | 'short_rl' | 'float_rail'
-    poee: 'simulate',     // 'predict' | 'simulate' | 'explain' | 'verify'
+    poee: 'predict',     // 'predict' | 'simulate' | 'explain' | 'verify'
     analyzerTab: 'scope', // 'scope' | 'bode' | 'netlist'
     selectedComp: 'R2',
     RL: DEFAULTS.RL,      // ohms
@@ -25,8 +27,8 @@
     phaseTick: Math.PI / 4,
     visible: true,
     hoverX: null,         // canvas-local X in CSS px when hovering
-    predictAnswered: {},  // per-topology feedback memory
-    benchCsv: null,       // { name, points: [{ t, v }], rmsePct }
+    benchCsv: null,       // Capture time in seconds, CH2 in volts
+    csvMessage: '',
   };
 
   const COMP_OPTIONS = {
@@ -63,20 +65,20 @@
       capCode: '103',
       R1: 1000, R2: 4700, C1: 10e-9,
       eq: 'H(jω) = −(R2 / R1) / (1 + jω·R2·C1)',
-      predict: {
-        q: 'What happens to load power P(RL) if RL drops from 2 kΩ to 200 Ω?',
-        opts: [
-          { id: 'inc', label: 'Power increases' },
-          { id: 'dec', label: 'Power decreases' },
-        ],
-        answer: 'inc',
-        okMsg: 'Correct: P = V²/RL rises sharply as RL falls. Try dragging RL down.',
-        badMsg: 'Not quite: since Vout stays regulated, P = V²/RL increases as RL drops.',
+      lesson: {
+        question: 'If the input rises from 1 kHz to 10 kHz, what happens to the gain magnitude?',
+        choices: ['Gain increases', 'Gain decreases'], answer: 1,
+        settings: ['1 kHz', '10 kHz'], values: [1000, 10000],
+        quantity: 'Gain magnitude', units: 'V/V',
+        method: 'Use a sine wave and a connected C1. Compare the gain at two frequencies with the same components and load.',
+        explain: 'Use your two gains to explain how the impedance of C1 changes the feedback path.',
+        transfer: 'Predict how a larger C1 moves the cutoff. Select C1 on the schematic, change its value, and check the cutoff in the readouts.',
+        read: m => m.gainMag,
       },
       comps: {
         R1: { name: 'R1 — Input Resistor', val: '1.0 kΩ', desc: 'Establishes input impedance and sets inverting gain denominator (Av = -R2/R1).' },
-        R2: { name: 'R2 — Feedback Resistor', val: '4.7 kΩ', desc: 'Sets closed-loop DC gain (-4.7 V/V) and forms the dominant -3 dB pole with C1.' },
-        C1: { name: 'C1 — Feedback Capacitor', val: '10 nF', desc: 'Shunts high-frequency signals around R2, creating a -20 dB/dec roll-off above 3.39 kHz.' },
+        R2: { name: 'R2 — Feedback Resistor', val: '4.7 kΩ', desc: 'Sets the closed-loop DC gain (−R2/R1) and forms the pole with C1.' },
+        C1: { name: 'C1 — Feedback Capacitor', val: '10 nF', desc: 'Shunts high-frequency signals around R2. The gain falls at 20 dB per decade above the pole.' },
         U1: { name: 'U1 — TL072 Op-Amp', val: '±12V Rail', desc: 'Maintains virtual ground at inverting node V- while driving load RL with low output impedance.' },
         RL: { name: 'RL — Load Resistor', val: 'Variable', desc: 'External load resistance. Decreasing RL below 400 Ω increases output current and thermal dissipation.' },
       },
@@ -92,15 +94,15 @@
       capCode: '473',
       R1: 1000, R2: 1000, C1: 47e-9,
       eq: 'H(jω) = (RL || Zc) / (R1 + (RL || Zc))',
-      predict: {
-        q: 'With a step input, what happens to the RC rise time τ when RL is reduced?',
-        opts: [
-          { id: 'faster', label: 'Faster (smaller τ)' },
-          { id: 'slower', label: 'Slower (larger τ)' },
-        ],
-        answer: 'faster',
-        okMsg: 'Correct: Thevenin Rth = R1 || RL drops, so τ = Rth·C1 becomes shorter.',
-        badMsg: 'Not quite: RL is in parallel with R1 from C1’s view, so smaller RL lowers τ.',
+      lesson: {
+        question: 'If the load drops from 2 kΩ to 500 Ω, will the capacitor reach 63.2% of its final step change sooner or later?',
+        choices: ['Sooner', 'Later'], answer: 0,
+        settings: ['2 kΩ', '500 Ω'], values: [2000, 500],
+        quantity: 'Model time constant', units: 'µs',
+        method: 'Compare two loads with a 1 kHz step waveform. Inspect the output edge and read the model time constant for each load.',
+        explain: 'Which load gave the shorter time constant? Explain the change using the resistance seen by C1.',
+        transfer: 'With the load fixed, predict what a larger C1 does to the time constant. Change C1 and inspect its time constant and the output edge.',
+        read: m => m.tau * 1e6,
       },
       comps: {
         R1: { name: 'R1 — Series Resistor', val: '1.0 kΩ', desc: 'Limits charging current into C1 and defines the primary RC time constant τ = (R1||RL)·C1.' },
@@ -118,16 +120,16 @@
       c1Lbl: 'C1 100nF',
       capCode: '104',
       R1: 10000, R2: 2200, C1: 100e-9,
-      eq: 'Av ≈ −gm · (RC || RL) / (1 + jω/ωp)',
-      predict: {
-        q: 'In a common-emitter stage, how does lowering RL affect small-signal voltage gain |Av|?',
-        opts: [
-          { id: 'drop', label: 'Gain decreases' },
-          { id: 'rise', label: 'Gain increases' },
-        ],
-        answer: 'drop',
-        okMsg: 'Correct: |Av| ≈ gm·(RC || RL) falls as RL loads down the collector node.',
-        badMsg: 'Not quite: RL is in parallel with RC, so lower RL reduces effective load and gain.',
+      eq: 'Vout/Vin = −gm · [rπ/(RB + rπ)] · (RC || RL) / (1 + jω/ωp)',
+      lesson: {
+        question: 'At 100 Hz, what happens to gain magnitude when the collector load RL drops from 2 kΩ to 500 Ω?',
+        choices: ['Gain increases', 'Gain decreases'], answer: 1,
+        settings: ['2 kΩ', '500 Ω'], values: [2000, 500],
+        quantity: 'Gain magnitude', units: 'V/V',
+        method: 'Use a 100 Hz sine input. Compare the input and collector waveforms with each load and read the gain magnitude.',
+        explain: 'Use the two gains to explain what changes when RL is placed in parallel with the collector resistor. How do the traces show inversion?',
+        transfer: 'Predict how increasing RC changes the gain at 100 Hz. Keep RL fixed, change RC, and compare the new amplitude with the original.',
+        read: m => m.gainMag,
       },
       comps: {
         R1: { name: 'RB — Base Input Resistor', val: '10 kΩ', desc: 'Forms an input divider with the 20 kΩ small-signal base resistance.' },
@@ -161,6 +163,11 @@
     };
   }
 
+  function previewModel() {
+    if (state.hasRun) return computeCircuit();
+    return { idle: true, RL: state.fault === 'short_rl' ? 10 : state.RL, missingReference: state.fault === 'float_rail' };
+  }
+
   function computeCircuit(fault = state.fault) {
     const cfg = TOPOLOGIES[state.topo];
     const RL = fault === 'short_rl' ? 10 : state.RL;
@@ -175,7 +182,8 @@
       r = firstOrder(RL / (cfg.R1 + RL), 1 / (2 * Math.PI * rEff * cfg.C1), 0, fault);
     } else {
       const rcParRl = (cfg.R2 * RL) / (cfg.R2 + RL);
-      r = firstOrder(0.004 * rcParRl, 1 / (2 * Math.PI * rcParRl * cfg.C1), -180, fault);
+      const inputDivider = BJT.rPi / (cfg.R1 + BJT.rPi);
+      r = firstOrder(BJT.gm * inputDivider * rcParRl, 1 / (2 * Math.PI * rcParRl * cfg.C1), -180, fault);
     }
 
     const square = state.wave === 'square';
@@ -193,7 +201,7 @@
     const iLoad = voutRms / RL;
     const pRL_mW = ((voutRms * voutRms) / RL) * 1000;
     let seriesRms = vinRms;
-    if (state.topo === 'bjt') seriesRms *= cfg.R1 / (cfg.R1 + 20000);
+    if (state.topo === 'bjt') seriesRms *= cfg.R1 / (cfg.R1 + BJT.rPi);
     if (state.topo === 'rc') {
       const cross = square
         ? state.amp * target * (flat ? 1 : 1 - 2 * tau * swing / halfPeriod)
@@ -257,6 +265,16 @@
   // Studio breadboard resistor colour code.
 const BANDC=['#111','#7a4a1f','#d32f2f','#f57c00','#fbc02d','#2e7d32','#1565c0','#7b1fa2','#757575','#fafafa'];
 function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Math.round(R/10**e);if(sig>=100){sig=Math.round(sig/10);e++}const mult=e>=0&&e<=9?BANDC[e]:e===-1?'#c9a227':'#b0b0b0';return[BANDC[Math.floor(sig/10)%10],BANDC[sig%10],mult,'#c9a227']}
+  const previewSweep = { min: 100, max: 100000 };
+  function renderSourceLabel() {
+    const bode = state.analyzerTab === 'bode';
+    const wave = state.wave === 'square' ? 'Square' : 'Sine';
+    $('schDriveValue').textContent = bode ? 'AC 1 V' : `${wave} · ${fmtVoltage(state.amp)} peak · ${fmtHz(state.freq)}`;
+    const range = $('previewSweepRange');
+    range.classList.toggle('hidden', !bode);
+    range.textContent = bode ? `AC sweep · ${fmtHz(previewSweep.min)} – ${fmtHz(previewSweep.max)}` : '';
+  }
+
   function renderSymbols(cfg) {
     $('schTitle').textContent = cfg.title;
     $('bbActiveLbl').textContent = cfg.activeLbl;
@@ -275,6 +293,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
       if (!cfg.comps[state.selectedComp]) state.selectedComp = 'C1';
       selectComponent(state.selectedComp);
     }
+    renderSourceLabel();
     const effectiveLoad = state.fault === 'short_rl' ? 10 : state.RL;
     for (const [key, ohms] of [['R1', cfg.R1], ['R2', cfg.R2], ['RL', effectiveLoad]]) {
       const colors = bands(ohms);
@@ -304,8 +323,8 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
       return {input, cap: input - load, load};
     }
     if (state.topo === 'bjt') {
-      const input = vin / (cfg.R1 + 20000);
-      const collector = 120 * input;
+      const input = vin / (cfg.R1 + BJT.rPi);
+      const collector = BJT.gm * BJT.rPi * input;
       const rc = vout / cfg.R2;
       const output = -collector - rc;
       return {input, collector, emitter: input + collector, rc, output, cap: output - load, load};
@@ -316,7 +335,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
   }
 
   function drawCurrentFlow(elapsed) {
-    if (!state.voltXray || state.fault === 'float_rail') return;
+    if (!flowModel || !state.voltXray || state.fault === 'float_rail') return;
     const currents = sampleBranchCurrents(flowModel);
     // Compress the speed range so both microamp and milliamp branches are readable.
     for (const track of flowTracks) {
@@ -334,10 +353,12 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
   }
 
   function renderVolt(m) {
-    const show = state.voltXray ? '' : 'none';
+    const show = state.voltXray && !m.idle ? '' : 'none';
     const xray = $('voltXrayGroup');
-    xray.style.display = state.voltXray && state.fault !== 'float_rail' ? '' : 'none';
+    xray.style.display = !m.idle && state.voltXray && !m.missingReference ? '' : 'none';
     $('voltBadgesGroup').style.display = show;
+    $('schDiffProbeGroup').classList.toggle('hidden', m.idle || !state.diffProbe);
+    if (m.idle) { flowModel = null; return; }
     flowModel = m;
     if (flowGroup !== xray) {
       flowGroup = xray;
@@ -347,19 +368,17 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
       }));
     }
     drawCurrentFlow(0);
-    $('badgeVin').textContent = `${fmtVoltage(state.amp)}pk`;
     $('badgeVout').textContent = m.missingReference ? '—' : `${fmtVoltage(m.voutPk)}pk`;
 
-    $('schDiffProbeGroup').classList.toggle('hidden', !state.diffProbe);
     $('badgeDiff').textContent = m.missingReference ? '—' : `ΔV ${fmtVoltage(m.vDiffPk)}pk`;
   }
 
   function renderThermal(m) {
-    const display = state.thermalMap && !m.missingReference ? '' : 'none';
+    const display = state.thermalMap && !m.idle && !m.missingReference ? '' : 'none';
     for (const id of ['schThermalGroup', 'bbThermalGroup', 'thermalReadout']) {
       $(id).style.display = display;
     }
-    if (!state.thermalMap || m.missingReference) return;
+    if (!state.thermalMap || m.idle || m.missingReference) return;
 
     const activeStage = state.topo !== 'rc';
     for (const id of ['bbThHaloR2', 'bbThHaloU1']) {
@@ -409,7 +428,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
 
     const overload = m.pRL_mW > 250;
     let msg = ALERTS[state.fault] || '';
-    if (state.fault === 'short_rl') {
+    if (!m.idle && state.fault === 'short_rl') {
       msg = `Effective RL = 10 Ω. Load current ${fmtCurrent(m.iLoad)} RMS, load power ${fmtPower(m.pRL_mW)}.`;
       if (state.topo === 'lpf') msg += ' The preview limits the output amplitude to 0.40 V peak (40 mA peak into 10 Ω).';
     }
@@ -423,7 +442,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
   }
 
   function renderTelemetry(m, overload) {
-    if (m.missingReference) {
+    if (m.idle || m.missingReference) {
       for (const id of ['metVout', 'metGain', 'metPhase', 'metPower', 'valILoad']) $(id).textContent = '—';
       $('metPower').classList.remove('is-hot');
     } else {
@@ -438,16 +457,16 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     const isScope = state.analyzerTab === 'scope';
     const isBode = state.analyzerTab === 'bode';
     $('legendVerify').classList.toggle('hidden', !isScope || state.poee !== 'verify');
-    const comparison = isScope && comparingOpenC1();
-    $('scopeOutputLabel').textContent = comparison ? 'C1 open' : 'CH2 Vout';
+    const comparison = !m.idle && isScope && comparingOpenC1();
+    $('scopeOutputLabel').textContent = comparison ? 'CH2 V(out) − V(GND) · C1 open' : 'CH2 V(out) − V(GND)';
     const result = $('scopeFaultReading');
-    result.classList.toggle('hidden', !isScope || state.fault === 'normal');
+    result.classList.toggle('hidden', m.idle || !isScope || state.fault === 'normal');
     if (comparison) {
       const normal = computeCircuit('normal');
       const reading = x => fmtVoltage(x.voutPk) + ' peak' +
         (state.wave === 'sine' ? ' (' + x.phaseDeg.toFixed(1) + '°)' : '');
       result.textContent = `At ${fmtHz(state.freq)} · C1 connected ${reading(normal)} · C1 open ${reading(m)}`;
-    } else if (isScope && state.fault !== 'normal') {
+    } else if (!m.idle && isScope && state.fault !== 'normal') {
       result.textContent = m.missingReference ? 'Ground jumper open · no referenced output' :
         `${state.fault === 'short_rl' ? '10 Ω load' : 'C1 open'} · Vout ${fmtVoltage(m.voutPk)} peak · Load power ${fmtPower(m.pRL_mW)}`;
     }
@@ -458,47 +477,100 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
 
   function renderPoeeBanner(cfg, m) {
     const el = $('poeeBanner');
-    if (m.missingReference) {
-      el.textContent = 'Reconnect the ground jumper to resume simulation.';
-      return;
-    }
+    const lesson = cfg.lesson;
+    const record = activityRecords[state.topo];
+    const prediction = lesson.choices[record.prediction];
+    const hasPair = record.readings.every(Number.isFinite);
+    const next = (stage, label) => `<button type="button" class="study-next" data-stage="${stage}">${label} &rarr;</button>`;
+    const evidence = lesson.settings.map((setting, i) => {
+      const value = record.readings[i];
+      return `<div><dt>${setting}</dt><dd>${Number.isFinite(value) ? Number(value.toPrecision(3)) + ' ' + lesson.units : '—'}</dd></div>`;
+    }).join('');
+    const pair = `<dl class="study-readings" aria-label="${lesson.quantity}">${evidence}</dl>`;
+    $('studyNoteBox').hidden = state.poee !== 'explain';
+    if ($('studyNote').value !== record.note) $('studyNote').value = record.note;
     if (state.poee === 'predict') {
-      const p = cfg.predict;
-      const ans = state.predictAnswered[state.topo];
-      const fbTxt = ans ? (ans === p.answer ? p.okMsg : p.badMsg) : '';
-      const fbCls = ans ? (ans === p.answer ? 'ok' : 'bad') : '';
-      el.innerHTML = `
-        <span><span class="note-tag">Predict</span>${p.q}</span>
-        <span class="predict">
-          ${p.opts.map((o) => `<button type="button" data-predict="${o.id}" class="${ans === o.id ? 'is-picked' : ''}">${o.label}</button>`).join('')}
-          <span id="predictFeedback" class="predict-fb ${fbCls}" aria-live="polite">${fbTxt}</span>
-        </span>`;
+      el.innerHTML = `<p class="study-question">${lesson.question}</p>
+        <div class="predict">${lesson.choices.map((label,i) => `<button type="button" data-predict="${i}" aria-pressed="${record.prediction===i}">${label}</button>`).join('')}
+        ${next('simulate','Test your prediction')}</div>`;
     } else if (state.poee === 'simulate') {
-      el.innerHTML = `
-        <span><span class="note-tag">Simulate</span>First-order circuit response (${state.wave === 'square' ? 'step transient' : 'steady-state AC'}). Hover the plot for cursor readouts.</span>
-        <span class="note-meta">${state.running ? 'Live preview' : 'Paused (Space)'}</span>`;
+      el.innerHTML = `<p class="study-question">${lesson.method}</p>
+        <div class="study-comparison"><div class="predict">${lesson.settings.map((label,i) => `<button type="button" data-measure="${i}">Run at ${label}</button>`).join('')}</div>
+        <div><strong>${lesson.quantity}</strong>${pair}</div></div>
+        <div class="study-foot"><span>${record.changed ? 'Other circuit settings changed. Take the second reading with this setup.' : 'Each run uses the normal circuit and the indicated input.'}</span>${next('explain','Explain your readings')}</div>`;
     } else if (state.poee === 'explain') {
-      el.innerHTML = `
-        <span><span class="note-tag">Explain</span>Transfer function <span class="eq">${cfg.eq}</span></span>
-        <span class="note-meta quiet">|H(jω)| = ${m.gainMag.toFixed(2)} V/V &middot; τ = ${fmtTime(m.tau)}</span>`;
+      const feedback = !hasPair ? 'Take both readings in Simulate to compare them.' :
+        prediction ? `Your prediction was “${prediction}”. ${record.prediction === lesson.answer ? 'The two model readings support it.' : 'Which reading would lead you to revise it?'}` :
+        'Compare the two readings and describe the direction of the change.';
+      el.innerHTML = `<p class="study-question">${lesson.explain}</p><div><strong>${lesson.quantity}</strong>${pair}</div>
+        <p>${feedback}</p><details><summary>Show the circuit relationship</summary><span class="eq">${cfg.eq}</span></details>`;
     } else {
+      if (m.idle || m.missingReference) {
+        el.innerHTML = `<p class="study-question">${lesson.transfer}</p><p>${m.missingReference ? 'Clear the ground fault' : 'Press Run'} to compare a scope capture with the model.</p>`;
+        return;
+      }
       const csv = state.benchCsv;
-      const metaTxt = csv ? `RMSE ${csv.rmsePct.toFixed(2)}% (${csv.name})` : "Illustrative comparison";
       el.innerHTML = `
-        <span><span class="note-tag amber">Verify</span>${csv ? `Overlaying <strong>${csv.name}</strong> (${csv.points.length} pts) against SPICE.` : "Dashed amber trace is synthetic — or upload a scope CSV."}</span>
+        <p class="study-question">${lesson.transfer}</p><span data-capture-label></span>
         <span class="wb-group">
           <button type="button" id="btnUploadVerifyCsv" class="verify-csv-btn">${csv ? "Replace CSV" : "Upload scope CSV"}</button>
           ${csv ? '<button type="button" id="btnClearVerifyCsv" class="mini-btn">Clear</button>' : ''}
-          <span class="note-meta amber">${metaTxt}</span>
+          <span class="note-meta amber" data-capture-result></span>
+          <span role="status" data-capture-message></span>
         </span>`;
+      el.querySelector('[data-capture-label]').textContent = csv
+        ? `${csv.name} · ${csv.points.length} samples · input rising at t = 0`
+        : 'Dashed amber trace is synthetic. Upload time (s) and Vout (V), with the input rising at t = 0.';
+      el.querySelector('[data-capture-result]').textContent = csv ? captureError(csv.points, m) : '';
+      el.querySelector('[data-capture-message]').textContent = state.csvMessage;
     }
   }
 
-  function checkPredict(ans) {
-    state.predictAnswered[state.topo] = ans;
-    const cfg = TOPOLOGIES[state.topo];
-    const m = computeCircuit();
-    renderPoeeBanner(cfg, m);
+  // Student entries are separate from circuit controls and survive refreshes in this tab.
+  const activityRecords = {};
+  const recordKey = 'vectra-guided-workbench-v1';
+  for (const topology of Object.keys(TOPOLOGIES)) {
+    let saved;
+    try { saved = JSON.parse(sessionStorage.getItem(recordKey + topology)); } catch {}
+    activityRecords[topology] = {
+      prediction: [0,1].includes(saved?.prediction) ? saved.prediction : null,
+      note: typeof saved?.note === 'string' ? saved.note : '',
+      readings: [0,1].map(i => Number.isFinite(saved?.readings?.[i]) ? saved.readings[i] : null),
+      setup: typeof saved?.setup === 'string' ? saved.setup : '',
+    };
+  }
+
+  function saveActivity() {
+    try { sessionStorage.setItem(recordKey + state.topo, JSON.stringify(activityRecords[state.topo])); } catch {}
+  }
+
+  function setStage(stage) {
+    state.poee = stage;
+    setPressed('.poee-btn', b => b.dataset.poee === stage);
+    updateWorkbench();
+  }
+
+  function measureSetting(index) {
+    const cfg = TOPOLOGIES[state.topo], lesson = cfg.lesson;
+    const record = activityRecords[state.topo];
+    const isFilter = state.topo === 'lpf';
+    state.wave = state.topo === 'rc' ? 'square' : 'sine';
+    state.freq = isFilter ? lesson.values[index] : state.topo === 'rc' ? 1000 : 100;
+    if (!isFilter) state.RL = lesson.values[index];
+    state.fault = 'normal';
+    $('faultSelect').value = 'normal';
+    $('sliderFreq').value = state.freq;
+    $('sliderRL').value = state.RL;
+    setPressed('.wave-btn', b => b.dataset.wave === state.wave);
+    const setup = JSON.stringify([cfg.R1, cfg.R2, cfg.C1, state.amp, isFilter ? state.RL : state.freq]);
+    record.changed = Boolean(record.setup && record.setup !== setup);
+    if (record.changed) record.readings = [null, null];
+    record.setup = setup;
+    setRunning(true);
+    record.readings[index] = lesson.read(computeCircuit());
+    saveActivity();
+    setAnalyzerTab(isFilter ? 'bode' : 'scope');
+    updateWorkbench();
   }
 
   function updateComponentInspector(m) {
@@ -521,6 +593,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
       editRow.classList.add('hidden');
     }
 
+    if (m.idle) { $('inspMeta').textContent = ''; return; }
     if (m.missingReference) {
       $('inspMeta').textContent = 'No circuit solution with the ground jumper open.';
       return;
@@ -539,12 +612,12 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
       el.classList.toggle('is-selected', el.dataset.comp === compId);
     });
     $('bbSelectedChip').textContent = `Selected: ${TOPOLOGIES[state.topo].comps[compId].name.split(/ [—–-] /)[0]}`;
-    updateComponentInspector(computeCircuit());
+    updateComponentInspector(previewModel());
   }
 
   function buildNetlistLines(cfg, m) {
     const src = state.wave === 'square'
-      ? `V1 in 0 PULSE(-${state.amp} ${state.amp} 0 1u 1u ${(0.5 / state.freq * 1e6).toFixed(0)}u ${(1 / state.freq * 1e6).toFixed(0)}u)`
+      ? `V1 in 0 PULSE(-${state.amp} ${state.amp} 0 1n 1n ${0.5 / state.freq} ${1 / state.freq}) AC 1`
       : `V1 in 0 SIN(0 ${state.amp} ${state.freq}) AC 1`;
     const rc = state.topo === 'rc';
     const bjt = state.topo === 'bjt';
@@ -552,8 +625,8 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     const parts = [{ comp: 'R1', txt: bjt ? `RB in base ${fmtSpiceVal(cfg.R1)}` : `R1 in ${rc ? 'out' : 'nA'} ${fmtSpiceVal(cfg.R1)}` }];
     if (bjt) parts.push(
       { comp: 'R2', txt: `RC out 0 ${fmtSpiceVal(cfg.R2)}` },
-      { comp: 'U1', txt: 'Rpi base 0 20k' },
-      { comp: 'U1', txt: 'Gq1 out 0 base 0 6m' }
+      { comp: 'U1', txt: `Rpi base 0 ${fmtSpiceVal(BJT.rPi)}` },
+      { comp: 'U1', txt: `Gq1 out 0 base 0 ${BJT.gm * 1000}m` }
     );
     if (state.topo === 'lpf') parts.push(
       { comp: 'R2', txt: `R2 nA out ${fmtSpiceVal(cfg.R2)}` },
@@ -561,9 +634,10 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     );
     const lines = [
       { comp: 'VIN', txt: src }, ...parts,
-      { comp: 'C1', txt: `${state.fault === 'open_c1' ? '* OPEN ' : ''}C1 ${capNodes} ${(cfg.C1 * 1e9).toFixed(0)}n` },
+      { comp: 'C1', txt: `${state.fault === 'open_c1' ? '* OPEN ' : ''}C1 ${capNodes} ${Number((cfg.C1 * 1e9).toPrecision(8))}n` },
       { comp: 'RL', txt: `RL out 0 ${m.RL}${state.fault === 'short_rl' ? ' ; SHORT FAULT' : ''}` },
-      { comp: 'SIM', txt: state.wave === 'square' ? '.TRAN 5u 3m UIC' : '.TRAN 10u 5m  ; .AC DEC 20 100 100k' },
+      { comp: 'SIM', txt: state.wave === 'square' ? '.TRAN 5u 3m' : '.TRAN 10u 5m' },
+      { comp: 'SIM', txt: '.AC DEC 20 100 100k' },
     ];
     if (m.missingReference) {
       for (const line of lines) {
@@ -583,6 +657,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
       .map((l) => `<div data-comp="${l.comp}" class="netlist-line${state.selectedComp === l.comp ? ' is-selected' : ''}">${l.txt}</div>`)
       .join('');
 
+    if (m.idle) { $('powerBarsContainer').replaceChildren(); return; }
     if (m.missingReference) {
       $('powerBarsContainer').innerHTML = '<div class="pbar-top"><span>No circuit solution with the ground jumper open.</span></div>';
       return;
@@ -602,7 +677,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
 
   function updateWorkbench() {
     const cfg = TOPOLOGIES[state.topo];
-    const m = computeCircuit();
+    const m = previewModel();
     renderSymbols(cfg);
     renderVolt(m);
     renderThermal(m);
@@ -697,6 +772,41 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     return { vin, vout: Math.max(-m.limit, Math.min(m.limit, vout)) };
   }
 
+  function parseCapture(text) {
+    const points = [];
+    let columns = 0;
+    for (const line of text.trim().split(/\r?\n/)) {
+      const row = line.trim();
+      if (!row) continue;
+      const fields = (row.includes(',') || row.includes(';') ? row.split(/[,;]/) : row.split(/\s+/))
+        .map(field => field.trim().replace(/^"(.*)"$/, '$1').trim());
+      if (!points.length && !Number.isFinite(Number(fields[0]))) continue;
+      if (!columns) columns = fields.length;
+      const values = fields.map(field => field === '' ? NaN : Number(field));
+      if (![2, 3].includes(columns) || values.length !== columns || !values.every(Number.isFinite))
+        throw Error('Use two or three numeric columns: time (s), optional Vin (V), Vout (V).');
+      const t = values[0];
+      if (points.length && t <= points[points.length - 1].t)
+        throw Error('Capture times must increase from one sample to the next.');
+      points.push({t, v: values[columns - 1]});
+    }
+    if (points.length < 2) throw Error('The capture needs at least two numeric samples.');
+    return points;
+  }
+
+  function captureError(points, model) {
+    let squaredError = 0, squaredReference = 0;
+    for (const {t, v} of points) {
+      const reference = evalScopeSignals(2 * Math.PI * state.freq * t, model).vout;
+      squaredError += (v - reference) ** 2;
+      squaredReference += reference ** 2;
+    }
+    const rms = Math.sqrt(squaredError / points.length);
+    const refRms = Math.sqrt(squaredReference / points.length);
+    const relative = refRms > 1e-12 ? ` · ${(100 * rms / refRms).toFixed(2)}% of model RMS` : '';
+    return `RMSE ${fmtVoltage(rms)}${relative}`;
+  }
+
   function drawScope(w, h, m) {
     const divsX = 10, divsY = 8, vPerDiv = state.topo === 'bjt' ? Math.max(0.002, Math.max(state.amp, state.amp * m.dcGain) / 3) : 3;
     ctx.strokeStyle = C.grid;
@@ -709,7 +819,11 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
 
     const scaleY = h / divsY / vPerDiv;
     const cycles = state.wave === 'square' ? 2.0 : 2.5 + state.freq / 8000;
-    const phaseAt = (x) => (x / w) * cycles * Math.PI * 2 + state.phaseTick;
+    const points = state.poee === 'verify' && state.benchCsv?.points;
+    const startTime = points ? points[0].t : 0;
+    const span = points ? points[points.length - 1].t - startTime : cycles / state.freq;
+    const timeAt = x => startTime + (x / w) * span;
+    const phaseAt = x => timeAt(x) * state.freq * 2 * Math.PI + (points ? 0 : state.phaseTick);
 
     trace(w, C.ch1, 2, (x) => midY - evalScopeSignals(phaseAt(x), m).vin * scaleY);
     if (comparingOpenC1()) {
@@ -731,12 +845,16 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
 
     if (state.poee === 'verify') {
       ctx.setLineDash([5, 4]);
-      if (state.benchCsv && state.benchCsv.points.length >= 2) {
-        const pts = state.benchCsv.points;
-        trace(w, C.bench, 1.9, (x) => {
-          const idx = Math.min(pts.length - 1, Math.floor((x / w) * (pts.length - 1)));
-          return midY - pts[idx].v * scaleY;
-        }, 2);
+      if (points) {
+        ctx.strokeStyle = C.bench;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(0, midY - points[0].v * scaleY);
+        for (let i = 1; i < points.length; i++) {
+          const {t, v} = points[i];
+          ctx.lineTo((t - startTime) * w / span, midY - v * scaleY);
+        }
+        ctx.stroke();
       } else {
         trace(w, C.bench, 1.6, (x) => {
           const s = evalScopeSignals(phaseAt(x) - 0.06, m);
@@ -748,12 +866,12 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
 
     label(`CH1 ${state.topo === 'bjt' ? (vPerDiv * 1000).toFixed(1) + ' mV' : vPerDiv + ' V'}/div`, 10, 20, C.ch1);
     label(`CH2 ${state.topo === 'bjt' ? (vPerDiv * 1000).toFixed(1) + ' mV' : vPerDiv + ' V'}/div`, 10, 40, C.ch2);
-    label(`${fmtTime(cycles / state.freq / divsX)}/div`, w - 10, h - 10, C.label, 'right');
+    label(`${fmtTime(span / divsX)}/div`, w - 10, h - 10, C.label, 'right');
 
     if (state.hoverX !== null && state.hoverX >= 0 && state.hoverX <= w) {
       const x = state.hoverX;
       const s = evalScopeSignals(phaseAt(x), m);
-      const tSec = (x / w) * (cycles / state.freq);
+      const tSec = timeAt(x);
 
       ctx.strokeStyle = C.cursor;
       ctx.lineWidth = 1;
@@ -776,7 +894,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
   function drawBode(w, h, m) {
     const pad = { l: 46, r: 42, t: 14, b: 26 };
     const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
-    const fMin = 100, fMax = 100000, logMin = Math.log10(fMin), logMax = Math.log10(fMax);
+    const fMin = previewSweep.min, fMax = previewSweep.max, logMin = Math.log10(fMin), logMax = Math.log10(fMax);
     const xOf = (f) => pad.l + ((Math.log10(f) - logMin) / (logMax - logMin)) * pw;
     const yOf = (db) => pad.t + (1 - (db + 30) / 50) * ph;
     const yPhase = (deg) => pad.t + ((-deg) / 270) * ph;
@@ -871,7 +989,8 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     if (w <= 0 || h <= 0) return;
     ctx.fillStyle = C.bg;
     ctx.fillRect(0, 0, w, h);
-    const m = computeCircuit();
+    if (!state.hasRun) return;
+    const m = previewModel();
     if (m.missingReference) {
       label('Open ground jumper: reconnect the reference to display waveforms.', 16, h / 2, C.label);
       return;
@@ -886,7 +1005,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
       const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
       if (state.visible && state.analyzerTab === 'scope') {
         state.phaseTick -= dt * 2.5;
-        drawAnalyzer();
+        if (!(state.poee === 'verify' && state.benchCsv)) drawAnalyzer();
       }
       if (schematicVisible && allowCurrentMotion) {
         drawCurrentFlow(dt);
@@ -905,15 +1024,28 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     updateWorkbench();
   }
 
+  function setRunning(running) {
+    state.running = running;
+    if (running) state.hasRun = true;
+    $('btnRunPause').setAttribute('aria-pressed', String(running));
+    $('runPauseLabel').textContent = running ? 'Pause' : 'Run';
+  }
+
+  function resetRun() {
+    setRunning(false);
+    state.hasRun = false;
+    state.phaseTick = 0;
+  }
+
   function toggleRunning() {
-    state.running = !state.running;
-    $('btnRunPause').setAttribute('aria-pressed', String(state.running));
-    $('runPauseLabel').textContent = state.running ? 'Running' : 'Paused';
+    setRunning(!state.running);
     updateWorkbench();
   }
 
   function launchTopology(topo, scroll = true) {
     if (!TOPOLOGIES[topo]) return;
+    if (topo !== state.topo) clearCapture();
+    resetRun();
     state.topo = topo;
     state.amp = topo === 'bjt' ? 0.01 : DEFAULTS.amp;
     const ampSlider = $('sliderAmp');
@@ -925,7 +1057,8 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     const nextWave = topo === 'rc' ? 'square' : 'sine';
     state.wave = nextWave;
     setPressed('.wave-btn', (b) => b.dataset.wave === nextWave);
-    updateWorkbench();
+    setStage('predict');
+    if (scroll) document.querySelector('.topo-btn[aria-pressed="true"]').focus({preventScroll:true});
     if (scroll) $('workbench').scrollIntoView({ behavior: motionPreference.matches ? 'auto' : 'smooth', block: 'start' });
   }
 
@@ -960,8 +1093,8 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     state.diffProbe = false;
     state.voltXray = true;
     state.thermalMap = true;
-    state.running = true;
-    state.benchCsv = null;
+    resetRun();
+    clearCapture();
     syncMotionDefault();
     $('sliderRL').value = DEFAULTS.RL;
     $('sliderFreq').value = DEFAULTS.freq;
@@ -970,9 +1103,15 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     $('btnVoltXray').setAttribute('aria-pressed', 'true');
     $('btnThermalMap').setAttribute('aria-pressed', 'true');
     $('btnDiffProbe').setAttribute('aria-pressed', 'false');
-    $('btnRunPause').setAttribute('aria-pressed', 'true');
-    $('runPauseLabel').textContent = 'Running';
     updateWorkbench();
+  }
+
+  let captureRequest = 0;
+  function clearCapture() {
+    captureRequest++;
+    state.benchCsv = null;
+    state.csvMessage = '';
+    $('verifyCsvInput').value = '';
   }
 
   function toggleLens(key, btnId) {
@@ -983,10 +1122,11 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
 
   function setAnalyzerTab(tab) {
     state.analyzerTab = tab;
+    renderSourceLabel();
     setPressed('.ana-tab', (b) => b.dataset.tab === tab);
     $('canvasContainer').classList.toggle('hidden', tab === 'netlist');
     $('netlistContainer').classList.toggle('hidden', tab !== 'netlist');
-    const m = computeCircuit();
+    const m = previewModel();
     renderTelemetry(m, m.pRL_mW > 250);
     if (tab !== 'netlist') { resizeCanvas(); drawAnalyzer(); }
   }
@@ -999,22 +1139,22 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
 
   function copyNetlist() {
     const cfg = TOPOLOGIES[state.topo];
-    const m = computeCircuit();
+    const m = previewModel();
     const text = `* VectraSPICE — ${cfg.title}\n` + buildNetlistLines(cfg, m).map((l) => l.txt).join('\n') + '\n.END\n';
     const btn = $('btnCopyNetlist');
-    const done = () => {
-      btn.textContent = 'Copied!';
+    const feedback = (message) => {
+      btn.textContent = message;
       setTimeout(() => { btn.textContent = 'Copy .cir'; }, 1500);
     };
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(done);
+      navigator.clipboard.writeText(text).then(() => feedback('Copied!')).catch(() => feedback('Copy unavailable'));
     } else {
-      done();
+      feedback('Copy unavailable');
     }
   }
 
   function syncMotionDefault() {
-    allowCurrentMotion = true;
+    allowCurrentMotion = !motionPreference.matches;
     $('btnFlowMotion').setAttribute('aria-pressed', String(allowCurrentMotion));
   }
 
@@ -1055,9 +1195,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     $('faultSelect').addEventListener('change', (e) => { state.fault = e.target.value; updateWorkbench(); });
 
     document.querySelectorAll('.poee-btn').forEach((b) => b.addEventListener('click', () => {
-      state.poee = b.dataset.poee;
-      setPressed('.poee-btn', (x) => x.dataset.poee === state.poee);
-      updateWorkbench();
+      setStage(b.dataset.poee);
     }));
     document.querySelectorAll('.ana-tab').forEach((b) => b.addEventListener('click', () => setAnalyzerTab(b.dataset.tab)));
 
@@ -1106,39 +1244,48 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
 
     $('poeeBanner').addEventListener('click', (e) => {
       const b = e.target.closest('[data-predict]');
-      if (b) { checkPredict(b.dataset.predict); return; }
+      if (b) {
+        activityRecords[state.topo].prediction = Number(b.dataset.predict);
+        saveActivity();
+        setPressed('#poeeBanner [data-predict]', choice => choice === b);
+        return;
+      }
+      const measure = e.target.closest('[data-measure]');
+      if (measure) {
+        measureSetting(Number(measure.dataset.measure));
+        $('poeeBanner').querySelector('[data-measure="' + measure.dataset.measure + '"]').focus({preventScroll:true});
+        return;
+      }
+      const stage = e.target.closest('[data-stage]')?.dataset.stage;
+      if (stage) {
+        setStage(stage);
+        document.querySelector('.poee-btn[aria-pressed="true"]').focus({preventScroll:true});
+        return;
+      }
       if (e.target.closest('#btnUploadVerifyCsv')) { $('verifyCsvInput')?.click(); return; }
-      if (e.target.closest('#btnClearVerifyCsv')) { state.benchCsv = null; updateWorkbench(); }
+      if (e.target.closest('#btnClearVerifyCsv')) { clearCapture(); updateWorkbench(); }
     });
 
-    $('verifyCsvInput')?.addEventListener('change', (e) => {
+    $('studyNote').addEventListener('input', e => {
+      activityRecords[state.topo].note = e.target.value;
+      saveActivity();
+    });
+
+    $('verifyCsvInput')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const rows = String(reader.result || '').split(/\r?\n/);
-        const points = [];
-        for (const row of rows) {
-          const cols = row.trim().split(/[\s,;]+/).map(Number);
-          if (cols.length >= 2 && cols.every(Number.isFinite)) {
-            points.push({ t: cols[0], v: cols.length >= 3 ? cols[2] : cols[1] });
-          }
-        }
-        if (points.length < 2) return;
-        const m = computeCircuit();
-        const n = points.length;
-        let sqErr = 0, sqRef = 0;
-        for (let i = 0; i < n; i++) {
-          const sim = evalScopeSignals((i / (n - 1)) * Math.PI * 2 + state.phaseTick, m).vout;
-          const diff = points[i].v - sim;
-          sqErr += diff * diff;
-          sqRef += sim * sim;
-        }
-        const rmsePct = Math.min(99.9, (Math.sqrt(sqErr / n) / Math.max(0.01, Math.sqrt(sqRef / n))) * 100);
-        state.benchCsv = { name: file.name, points, rmsePct };
-        updateWorkbench();
-      };
-      reader.readAsText(file);
+      const request = ++captureRequest;
+      e.target.value = '';
+      try {
+        const text = await file.text();
+        if (request !== captureRequest) return;
+        state.benchCsv = { name: file.name, points: parseCapture(text) };
+        state.csvMessage = '';
+      } catch (error) {
+        if (request !== captureRequest) return;
+        state.csvMessage = error.message || 'The file could not be read.';
+      }
+      updateWorkbench();
     });
 
     // Interactive crosshair on scope & Bode canvas

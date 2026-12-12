@@ -45,24 +45,24 @@
   // ---------------------------------------------------------------------
   const POEE_STEPS = [
     {
-      action: 'Students lock in a quantitative hypothesis, such as the expected -3 dB cutoff or Vout phase, before the ngspice-46 WASM solver unlocks.',
-      rubric: 'A timestamped prediction is logged automatically and compared with the post-lab reflection.',
-      example: 'Predict how halving R2 affects both DC gain and bandwidth in an active low-pass filter.',
+      action: 'Keep the component values fixed. Predict how raising the sine input from 1 kHz to 10 kHz will affect the gain magnitude.',
+      rubric: 'A direction of change and a reason based on the feedback capacitor.',
+      example: 'Which path between the output and inverting input will carry more current at the higher frequency?',
     },
     {
-      action: 'Run deterministic MNA transient and AC sweeps with VOLT X-ray current vectors, differential probes, and thermal SOA overlays.',
-      rubric: 'Checks for a valid topology, zero floating nodes, and safe component power ratings.',
-      example: 'Sweep RL from 10 kΩ down to 100 Ω and watch the current surge and thermal halo appear.',
+      action: 'Run the two frequencies. Read gain magnitude in V/V for each and locate both frequencies on the Bode plot.',
+      rubric: 'Both frequencies, both gains, and the component values held fixed.',
+      example: 'Which of your two frequencies is closer to the passband?',
     },
     {
-      action: 'Inspect symbolic KVL/KCL transfer equations, bidirectional netlist links, and Detective Probe Socratic fault hints.',
-      rubric: 'A structured causal explanation that links the equations to the observed waveform shifts.',
-      example: 'Explain why an open C1 fault removes the -20 dB/dec roll-off from the Bode magnitude plot.',
+      action: 'Compare the gains with your prediction. Explain how C1 changes the feedback impedance as frequency increases.',
+      rubric: 'The measured change and a circuit relationship that accounts for it.',
+      example: 'How does the impedance of a capacitor vary with frequency?',
     },
     {
-      action: 'Import real Rigol or Keysight oscilloscope CSV data onto the canvas to compute simulation-to-hardware RMSE.',
-      rubric: 'One-click PDF and CSV lab report submission with LTI 1.3 gradebook passback.',
-      example: 'Overlay a bench scope capture and account for ±5% resistor tolerance and op-amp slew rate.',
+      action: 'Make a new prediction for a larger C1. Change only C1 and read the cutoff again.',
+      rubric: 'The new capacitance and cutoff, plus a sentence comparing the result with your prediction.',
+      example: 'If you have a bench capture, match the input settings and compare the measured and modeled output voltages.',
     },
   ];
 
@@ -70,21 +70,21 @@
     const s = POEE_STEPS[idx];
     setPressed('.loop-step', (b) => Number(b.dataset.step) === idx);
     $('poeeStepDetail').innerHTML = `
-      <div><div class="ld-label ld-teal">What the student does</div><p>${s.action}</p></div>
-      <div><div class="ld-label ld-cobalt">What the instructor grades</div><p>${s.rubric}</p></div>
-      <div><div class="ld-label ld-amber">A lab where it happens</div><p>${s.example}</p></div>`;
+      <div><div class="ld-label ld-teal">What to do</div><p>${s.action}</p></div>
+      <div><div class="ld-label ld-cobalt">What to record</div><p>${s.rubric}</p></div>
+      <div><div class="ld-label ld-amber">Question to consider</div><p>${s.example}</p></div>`;
   }
 
   // ---------------------------------------------------------------------
   // Lab library, each card with a unique trace of its circuit's behaviour
   // ---------------------------------------------------------------------
   const LAB_LIBRARY = [
-    { cat: 'analog', topo: 'lpf', glyph: 'lpf', title: 'Active first-order low-pass filter', diff: 'Intermediate', time: '45 min', tags: 'Op-amp, Bode, -3 dB pole' },
-    { cat: 'filters', topo: 'rc', glyph: 'rc', title: 'RC transient step and time constant', diff: 'Introductory', time: '30 min', tags: 'RC τ, charging, phase' },
-    { cat: 'semi', topo: 'bjt', glyph: 'bjt', title: 'Common-emitter BJT amplifier', diff: 'Intermediate', time: '60 min', tags: 'Q-point, small-signal, β' },
-    { cat: 'analog', topo: 'lpf', glyph: 'diffamp', title: 'Instrumentation diff-amp bridge', diff: 'Advanced', time: '55 min', tags: 'CMRR, Wheatstone, VOLT' },
-    { cat: 'power', topo: 'rc', glyph: 'buck', title: 'Buck converter thermal SOA lab', diff: 'Advanced', time: '50 min', tags: 'PWM, power loss, SOA' },
-    { cat: 'semi', topo: 'bjt', glyph: 'rectifier', title: 'Diode bridge rectifier and ripple', diff: 'Introductory', time: '35 min', tags: 'Diodes, ripple, HIL CSV' },
+    { cat: 'analog', topo: 'lpf', glyph: 'lpf', title: 'Active first-order low-pass filter', diff: 'Intermediate', time: '45 min', goal: 'Use a frequency comparison to explain how feedback capacitance changes gain.' },
+    { cat: 'filters', topo: 'rc', glyph: 'rc', title: 'RC transient step and time constant', diff: 'Introductory', time: '30 min', goal: 'Relate the faster or slower output edge to the resistance seen by the capacitor.' },
+    { cat: 'semi', topo: 'bjt', glyph: 'bjt', title: 'Common-emitter BJT amplifier', diff: 'Intermediate', time: '60 min', goal: 'Use two collector loads to explain the change in small-signal voltage gain.' },
+    { cat: 'analog', studio: 'scale', glyph: 'diffamp', title: 'Bridge sensor and instrumentation amplifier', diff: 'Advanced', time: '55 min', goal: 'Relate a small voltage difference across the bridge to the amplifier output.' },
+    { cat: 'power', studio: 'buck', glyph: 'buck', title: 'Buck converter switching and ripple', diff: 'Advanced', time: '50 min', goal: 'Compare the switching waveform with the filtered output and measure the output ripple.' },
+    { cat: 'semi', studio: 'rectifier', glyph: 'rectifier', title: 'Diode bridge rectifier and ripple', diff: 'Introductory', time: '35 min', goal: 'Identify the charging peaks and measure the capacitor voltage drop between them.' },
   ];
 
   const W = 320, H = 88;
@@ -122,11 +122,12 @@
         <div class="lab-body">
           <div class="lab-meta"><span class="lvl lvl-${l.diff.toLowerCase()}">${l.diff}</span><span>${l.time}</span></div>
           <h3>${l.title}</h3>
-          <p class="lab-tags">${l.tags}</p>
+          <p class="lab-goal">${l.goal}</p>
         </div>
         <div class="lab-foot">
-          <button type="button" class="link-btn" data-load-topo="${l.topo}">Preview in workbench &rarr;</button>
-          <button type="button" class="link-btn quiet" data-inspect-netlist="${l.topo}">Inspect netlist</button>
+          ${l.studio ? `<a class="link-btn" data-studio-link href="VectraSPICE.html?example=${l.studio}">Open circuit in Full Studio &rarr;</a>` : `
+          <button type="button" class="link-btn" data-load-topo="${l.topo}">Start investigation &rarr;</button>
+          <button type="button" class="link-btn quiet" data-inspect-netlist="${l.topo}">Inspect netlist</button>`}
         </div>
       </article>`).join('');
   }
@@ -152,7 +153,7 @@
       <div>Time(s), CH1_Vin(V), CH2_Vout(V)</div>
       <div>0.000000, 0.000, 0.012</div>
       <div>0.000010, 0.125, -0.581</div>
-      <div class="q">Auto-detects Rigol, Keysight, Tektronix and Digilent headers.</div>`,
+      <div class="q">Use seconds and volts. Vout can be the second column when Vin is omitted. Use increasing timestamps and align t = 0 to the rising input zero crossing (sine) or rising edge (square).</div>`,
   };
 
   function showDoc(key) {
@@ -169,11 +170,17 @@
     reader.onload = () => {
       const text = String(reader.result || '');
       const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('*'));
-      const parts = lines.filter((l) => /^[RCLQMDXVIEGHF]\S*/i.test(l)).length;
+      if (/\.asc$/i.test(file.name)) {
+        const symbols = lines.filter(l => /^SYMBOL\s/i.test(l)).length;
+        st.textContent = symbols ? `${file.name}: ${symbols} schematic symbols. Choose this file in Full Studio’s LTspice import to open it.` : 'No LTspice schematic symbols found.';
+        st.classList.toggle('ok', symbols > 0);
+        return;
+      }
+      const parts = lines.filter((l) => /^[RCLQMDXVIEGHF]\S*\s+\S+\s+\S+/i.test(l)).length;
       const directives = lines.filter((l) => l.startsWith('.')).map((l) => l.split(/\s+/)[0].toUpperCase());
       const uniqueDirs = [...new Set(directives)].slice(0, 4).join(', ') || '.OP';
-      st.textContent = `Parsed "${file.name}" (${parts} elements, ${uniqueDirs}). Open Full Studio to simulate.`;
-      st.classList.add('ok');
+      st.textContent = parts ? `${file.name}: ${parts} candidate element lines (${uniqueDirs}). Choose the file again in Full Studio to simulate it.` : 'No recognizable circuit elements found.';
+      st.classList.toggle('ok', parts > 0);
     };
     reader.onerror = () => {
       st.textContent = `Could not read "${file.name}". Try a plain-text .cir or .asc netlist.`;
@@ -185,23 +192,13 @@
   function initDropzone() {
     const dz = $('cirDropzone');
     const input = $('cirFileInput');
-    const sampleBtn = $('btnSampleCir');
-    const st = $('cirUploadStatus');
 
-    dz.addEventListener('click', (e) => {
-      if (e.target === sampleBtn) return;
-      input.click();
-    });
+    dz.addEventListener('click', () => input.click());
     dz.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         input.click();
       }
-    });
-    sampleBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      st.textContent = 'Loaded sample "sallen_key_lpf.cir" (6 elements, .TRAN, .AC). Ready.';
-      st.classList.add('ok');
     });
     input.addEventListener('change', () => {
       if (input.files && input.files[0]) parseNetlistFile(input.files[0]);
@@ -234,10 +231,10 @@
     if (!dlg || !form || !input) return;
 
     document.addEventListener('click', (e) => {
-      const link = e.target.closest('a[href$="VectraSPICE.html"]');
+      const link = e.target.closest('a[data-studio-link]');
       if (!link || isStudioUnlocked()) return;
       e.preventDefault();
-      pendingStudioHref = link.getAttribute('href') || 'VectraSPICE.html';
+      pendingStudioHref = link.getAttribute('href');
       err.classList.add('hidden');
       input.value = '';
       openModal('studioPassModal');
@@ -330,10 +327,10 @@
       const body = encodeURIComponent(
         `Institution: ${inst}\nEmail: ${email}\nCourse: ${course}\nEnrollment: ${size}\nLMS: ${lms}\n`
       );
-      window.location.href = `mailto:pilot@vectraspice.org?subject=${subject}&body=${body}`;
+      window.location.href = `mailto:support@vectraspice.com?subject=${subject}&body=${body}`;
       $('pilotForm').classList.add('hidden');
       const ok = $('pilotSuccess');
-      ok.innerHTML = `<strong>Pilot request prepared.</strong> Your email client has been opened for <strong>${course}</strong> (${inst}).`;
+      ok.textContent = `Pilot request prepared for ${course} (${inst}). Send it from your email application.`;
       ok.classList.remove('hidden');
     });
   }

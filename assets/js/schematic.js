@@ -113,10 +113,11 @@ function flowMarkers(kind, points, width, duration){
       ${flowTracks}<g transform="translate(396 16)"><use href="#voltArrow" class="flow-arrow"/>
       ${text(12,4,topo === 'bjt' ? 'AC signal current' : 'Conventional current','start','flow-key')}</g></g>`
     + parts + junctions.map(([x,y]) => dot(x,y)).join('')
+    + text(input[0], input[1]+21, '<tspan id="schDriveValue"/>', 'start')
     + terminal(input,'Vin','t-cobalt','#2563eb') + terminal(output,'Vout','t-teal','#00817b')
     + `<path id="schOpenC1Marker" class="hidden fault-blink" transform="translate(${cx} ${cy})" d="M-11 -11L11 11M11 -11L-11 11" stroke="#dc2626" stroke-width="3"/>`
     + '<path d="M12 279H548" stroke="#dce6e7"/>'
-    + '<g id="voltBadgesGroup">' + text(12,299,'Vin  <tspan id="badgeVin"/>','start','t-cobalt')
+    + '<g id="voltBadgesGroup">'
     + text(189,299,'Vout  <tspan id="badgeVout"/>','start','t-teal') + '</g>'
     + '<g id="schDiffProbeGroup" class="hidden">' + text(548,299,'<tspan id="badgeDiff"/>','end','t-violet') + '</g>';
 };
