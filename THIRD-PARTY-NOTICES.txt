@@ -7,6 +7,8 @@ entirely in your browser. ngspice is free software developed by the ngspice team
 the licenses of ngspice and its WebAssembly build. The same text is available in
 Studio under Licenses and attribution.
 
+Attribution: VectraSPICE was developed by Dr. Gon Namkoong at Old Dominion University. Its circuit simulation engine is powered by ngspice-46, compiled to WebAssembly. Third-party software is distributed under its respective licenses.
+
 Questions: support@vectraspice.com
 
 ---------------------------------------------------------------------------------

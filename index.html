@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VectraSPICE — Browser SPICE Simulator &amp; VOLT Live Telemetry</title>
+  <meta name="author" content="Dr. Gon Namkoong, Old Dominion University" />
+  <title>VectraSPICE 0.18 — Guided Circuit Investigations</title>
   <meta name="description" content="VectraSPICE pairs an ngspice-46 WebAssembly SPICE engine with a synchronized virtual breadboard, VOLT live telemetry overlays, and Detective Probe for electrical engineering labs." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="VectraSPICE — Browser SPICE Simulator &amp; VOLT Live Telemetry" />
+  <meta property="og:title" content="VectraSPICE — Guided Circuit Investigations" />
   <meta property="og:description" content="Build circuits, watch current flow, and catch breadboard wiring mistakes before you touch hardware—powered by client-side ngspice-46 WebAssembly." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#00938E" />
@@ -50,7 +51,7 @@
       </a>
       <nav class="nav-links" aria-label="Sections">
         <a href="#workbench">Workbench</a>
-        <a href="#volt">VOLT engine</a>
+        <a href="#volt">VOLT lenses</a>
         <a href="#videos">Videos</a>
         <a href="#library">Lab library</a>
         <a href="#educators">Educators</a>
@@ -62,7 +63,7 @@
         </button>
         <button type="button" class="btn btn-sm btn-ghost" data-open="docsModal">Docs</button>
         <button type="button" class="btn btn-sm btn-line" data-open="pilotModal">Request pilot</button>
-        <a href="VectraSPICE.html" class="btn btn-sm btn-solid">Launch Studio
+        <a data-studio-link href="VectraSPICE.html" class="btn btn-sm btn-solid">Launch Studio
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
         </a>
       </div>
@@ -78,14 +79,14 @@
     </div>
     <div id="mobileMenu" class="mobile-menu hidden">
       <a href="#workbench">Workbench</a>
-      <a href="#volt">VOLT engine</a>
+      <a href="#volt">VOLT lenses</a>
       <a href="#videos">Videos</a>
       <a href="#poee">Guided loop</a>
       <a href="#library">Lab library</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="#educators">Educators</a>
       <div class="btns">
-        <a href="VectraSPICE.html" class="btn btn-solid">Launch Studio</a>
+        <a data-studio-link href="VectraSPICE.html" class="btn btn-solid">Launch Studio</a>
         <button type="button" class="btn btn-line" data-open="pilotModal">Request pilot</button>
         <button type="button" class="btn btn-ghost" data-open="docsModal">Docs</button>
       </div>
@@ -98,29 +99,20 @@
       <div class="wrap">
         <div class="hero-grid">
           <div class="hero-copy">
-            <div class="hero-eyebrow">
-              <span class="status-dot" aria-hidden="true"></span>
-              <span>ngspice-46 WASM &middot; Zero-install browser lab</span>
-            </div>
-            <h1>Precision SPICE simulation with every node made visible</h1>
-            <p class="hero-lede">Build circuits, watch current flow, and catch breadboard wiring mistakes before you touch hardware&mdash;all in one browser tab.</p>
-            <p class="hero-technical">Powered by client-side <strong>ngspice-46 WebAssembly</strong> (MNA) with a synchronized virtual breadboard, VOLT live telemetry, and Detective Probe. <button type="button" class="inline-link" data-open="docsModal">Glossary &amp; docs &rarr;</button></p>
-            <div class="actions">
-              <a href="VectraSPICE.html" class="btn btn-solid">Open Full Studio (Free, No Install)</a>
-              <a href="#workbench" class="btn btn-line">Try Interactive Demo Below</a>
-            </div>
+            <h1>How does one change affect a circuit?</h1>
+            <p class="hero-lede">Choose a question, predict what the circuit will do, and test it with two readings. Use the schematic to explain what changed.</p>
+            <div class="actions"><button type="button" data-load-topo="lpf" class="btn btn-solid">Start with the filter</button>
+              <a href="#library" class="btn btn-line">Browse circuit labs</a></div>
           </div>
-          <dl class="hero-figs">
-            <div><dt>Preview vs. ngspice</dt><dd class="lead">&lt; 0.01%</dd></div>
-            <div><dt>Live VOLT telemetry</dt><dd>60 fps</dd></div>
-            <div><dt>Guided lab workflow</dt><dd>4 stages</dd></div>
-            <div><dt>Client-side WASM solver</dt><dd>0 install</dd></div>
-          </dl>
+          <nav class="study-picker" aria-label="Choose a guided investigation">
+            <h2>Choose an investigation</h2>
+            <button type="button" data-load-topo="lpf"><span><strong>Active low-pass filter</strong><small>How does frequency affect gain?</small></span><span aria-hidden="true">→</span></button>
+            <button type="button" data-load-topo="rc"><span><strong>RC step response</strong><small>How does a load change charging time?</small></span><span aria-hidden="true">→</span></button>
+            <button type="button" data-load-topo="bjt"><span><strong>Common-emitter amplifier</strong><small>How does collector loading affect gain?</small></span><span aria-hidden="true">→</span></button>
+          </nav>
         </div>
-
-        <div class="wb-caption">
-          <span><strong>Interactive demo workbench.</strong> Drag Frequency past 3.4 kHz to watch attenuation, or inject a fault to trigger VOLT diagnostics.</span>
-          <span class="wb-keys"><kbd>X</kbd> X-ray · <kbd>T</kbd> Thermal · <kbd>P</kbd> Diff probe · <kbd>Space</kbd> Pause</span>
+        <div class="wb-caption"><h2>Guided workbench</h2>
+          <span class="wb-keys"><kbd>X</kbd> X-ray · <kbd>T</kbd> Thermal · <kbd>P</kbd> Diff probe · <kbd>Space</kbd> Run or pause</span>
         </div>
         <div class="wb" id="workbench">
           <div class="wb-head">
@@ -135,19 +127,25 @@
             <div class="wb-group">
               <span class="wb-group-lbl">Stage</span>
               <div class="seg seg-teal" aria-label="Guided investigation stage">
-                <button type="button" class="poee-btn" data-poee="predict" aria-pressed="false">Predict</button>
-                <button type="button" class="poee-btn" data-poee="simulate" aria-pressed="true">Simulate</button>
+                <button type="button" class="poee-btn" data-poee="predict" aria-pressed="true">Predict</button>
+                <button type="button" class="poee-btn" data-poee="simulate" aria-pressed="false">Simulate</button>
                 <button type="button" class="poee-btn" data-poee="explain" aria-pressed="false">Explain</button>
                 <button type="button" class="poee-btn" data-poee="verify" aria-pressed="false">Verify</button>
               </div>
             </div>
           </div>
 
+          <div id="poeeBanner" class="wb-note" aria-live="polite"></div>
+          <div id="studyNoteBox" class="study-note-box" hidden>
+            <label for="studyNote">Your explanation</label>
+            <textarea id="studyNote" rows="3" placeholder="Use both readings, their units, and one circuit relationship."></textarea>
+            <small>Keep a copy in your lab notes. This draft belongs to this browser tab.</small>
+          </div>
           <div class="wb-tools">
             <div class="wb-group">
-              <button type="button" id="btnRunPause" class="tool-btn" aria-pressed="true" title="Run or pause simulation (Space)">
+              <button type="button" id="btnRunPause" class="tool-btn" aria-pressed="false" title="Run or pause simulation (Space)">
                 <span class="run-dot" aria-hidden="true"></span>
-                <span id="runPauseLabel">Running</span>
+                <span id="runPauseLabel">Run</span>
               </button>
               <button type="button" id="btnVoltXray" title="VOLT: Vision, Operation, Law, and Troubleshoot" class="switch" aria-pressed="true"><span class="track" aria-hidden="true"></span>VOLT X-ray</button>
               <button type="button" id="btnFlowMotion" class="switch" aria-pressed="true"><span class="track" aria-hidden="true"></span>Animation</button>
@@ -171,7 +169,6 @@
             </div>
           </div>
 
-          <div id="poeeBanner" class="wb-note" aria-live="polite">Try dragging Frequency f_in past 3.4 kHz to observe the -3 dB roll-off, or select &ldquo;Shorted load RL&rdquo; in Fault to trigger a thermal SOA warning.</div>
           <div id="voltAlertBanner" class="wb-alert hidden" role="status">
             <span><strong>VOLT causal debugger</strong><span id="voltAlertMsg"></span></span>
             <button type="button" id="compareAt10k" class="hidden">Compare at 10 kHz</button>
@@ -301,7 +298,7 @@
               </div>
               <div class="ctrl-footer">
                 <span>Current I(R<sub>L</sub>)</span>
-                <strong id="valILoad" class="mono">3.17 mA</strong>
+                <strong id="valILoad" class="mono">&mdash;</strong>
               </div>
             </div>
 
@@ -313,10 +310,11 @@
                   <button type="button" class="ana-tab" data-tab="netlist" aria-pressed="false">Netlist &amp; power</button>
                 </div>
                 <div class="legend">
-                  <span class="lg-ch1"><i></i>CH1 Vin</span>
-                  <span class="lg-ch2"><i></i><span id="scopeOutputLabel">CH2 Vout</span></span>
+                  <span class="lg-ch1"><i></i>CH1 V(in) − V(GND)</span>
+                  <span class="lg-ch2"><i></i><span id="scopeOutputLabel">CH2 V(out) − V(GND)</span></span>
                   <span id="legendNormalC1" class="lg-normal-c1 hidden"><i></i>C1 connected</span>
                   <span id="legendDiff" class="lg-diff hidden"><i></i>&Delta;V Probe</span>
+                  <span id="previewSweepRange" class="hidden"></span>
                   <span id="legendPhase" class="lg-phase hidden"><i></i>Phase (&deg;)</span>
                   <span id="legendVerify" class="lg-bench hidden"><i></i>Synthetic comparison</span>
                 </div>
@@ -342,12 +340,12 @@
             </div>
 
             <div class="wb-tele">
-              <h3 class="wb-label">Live VOLT telemetry</h3>
+              <h3 class="wb-label">Circuit readings</h3>
               <dl class="readouts">
-                <div><dt>V<sub>out</sub> pp / rms</dt><dd id="metVout">17.9V / 6.33V</dd></div>
-                <div><dt>Gain / cutoff</dt><dd id="metGain">+13.0 dB / 3.39kHz</dd></div>
-                <div><dt>Phase shift</dt><dd id="metPhase">-163.5&deg;</dd></div>
-                <div><dt>Load power P(R<sub>L</sub>)</dt><dd id="metPower">20.0 mW</dd></div>
+                <div><dt>V<sub>out</sub> pp / rms</dt><dd id="metVout">&mdash;</dd></div>
+                <div><dt>Gain / cutoff</dt><dd id="metGain">&mdash;</dd></div>
+                <div><dt>Phase shift</dt><dd id="metPhase">&mdash;</dd></div>
+                <div><dt>Load power P(R<sub>L</sub>)</dt><dd id="metPower">&mdash;</dd></div>
               </dl>
               <div class="inspector">
                 <div class="insp-top">
@@ -359,7 +357,7 @@
                   <select id="inspSelect"></select>
                 </div>
                 <p id="inspDesc">Sets closed-loop DC gain (Av = -R2/R1) and forms the dominant -3dB pole with C1.</p>
-                <div id="inspMeta" class="insp-meta mono">P = 8.5 mW &middot; Safe (&lt;250 mW)</div>
+                <div id="inspMeta" class="insp-meta mono"></div>
               </div>
             </div>
           </div>
@@ -367,62 +365,39 @@
       </div>
     </section>
 
+    <!-- Lab library -->
+    <section id="library" class="band band-surface">
+      <div class="wrap">
+        <div class="lib-head">
+          <div>
+            <h2>Choose a circuit by what you want to learn</h2>
+            <p class="lib-sub">Each activity names the measurement you will use. The first three open in the guided workbench. The remaining three open in Full Studio.</p>
+            <div style="margin-top:0.75rem">
+              <button type="button" class="btn btn-line" data-open="launchModal">Templates &amp; file preview</button>
+            </div>
+          </div>
+          <div class="chips" id="libFilterBar" aria-label="Filter labs">
+            <button type="button" class="lib-filter" data-cat="all" aria-pressed="true">All</button>
+            <button type="button" class="lib-filter" data-cat="analog" aria-pressed="false">Analog &amp; op-amps</button>
+            <button type="button" class="lib-filter" data-cat="filters" aria-pressed="false">Filters &amp; AC</button>
+            <button type="button" class="lib-filter" data-cat="semi" aria-pressed="false">Semiconductors</button>
+            <button type="button" class="lib-filter" data-cat="power" aria-pressed="false">Power electronics</button>
+          </div>
+        </div>
+        <div id="libGrid" class="lib-grid"></div>
+      </div>
+    </section>
+
     <!-- VOLT engine -->
     <section id="volt" class="band">
       <div class="wrap">
-        <div class="sec-head">
-          <h2>VOLT: Vision, Operation, Law, and Troubleshoot</h2>
-          <p class="lede">The four VOLT lenses make hidden circuit physics visible directly on both the schematic and breadboard.</p>
-        </div>
-        <div class="lenses">
-          <article class="lens">
-            <div class="lens-viz">
-              <span class="c-cobalt">I = 4.25 mA</span>
-              <svg viewBox="0 0 110 20" aria-hidden="true"><line x1="4" y1="10" x2="106" y2="10" stroke="#CBD5E1" stroke-width="2" /><g class="flow-preview"><use href="#voltArrow" x="14" y="10" class="flow-arrow"/><use href="#voltArrow" x="45" y="10" class="flow-arrow"/><use href="#voltArrow" x="76" y="10" class="flow-arrow"/><use href="#voltArrow" x="107" y="10" class="flow-arrow"/></g></svg>
-              <span class="tag tag-teal">X-ray</span>
-            </div>
-            <h3>VOLT X-ray current vectors</h3>
-            <p>Green arrows follow conventional current in each branch. The animation slows the signal cycle so you can see the arrows reverse as current changes direction.</p>
-          </article>
-          <article class="lens">
-            <div class="lens-viz">
-              <span class="c-crimson" style="display:inline-flex;align-items:center;gap:8px"><span class="pulse-dot"></span>312 mW &gt; 250 mW</span>
-              <span class="tag tag-crimson">SOA alert</span>
-            </div>
-            <h3>Thermal map and load-power warning</h3>
-            <p>Both views highlight the component with the highest estimated power. For resistors, the workbench calculates average power from <span class="code">P = V<sub>rms</sub><sup>2</sup>/R</span>. A warning appears when the load exceeds its modeled 250 mW rating.</p>
-          </article>
-          <article class="lens">
-            <div class="lens-viz">
-              <span class="tag tag-teal">R2</span><span class="c-quiet">&harr;</span><span class="tag tag-plain">Pin 2-1</span><span class="c-quiet">&harr;</span><span class="tag tag-cobalt">R2 n1 n2 4.7k</span>
-            </div>
-            <h3>Bidirectional concept links</h3>
-            <p>One click syncs four representations at once: the schematic symbol, the TL072 breadboard pinout, the SPICE <span class="code">.cir</span> netlist line, and the symbolic KVL/KCL equation.</p>
-          </article>
-          <article class="lens">
-            <div class="lens-viz">
-              <span>Node 3: floating GND</span>
-              <span class="tag tag-amber">Detective Probe</span>
-            </div>
-            <h3>Detective Probe &amp; causal fault debugger</h3>
-            <p>A topology analyzer finds floating nodes, shorted rails, reversed polarity, and op-amp saturation, answering with Socratic hints instead of a cryptic <span class="code">Singular Matrix</span> error.</p>
-          </article>
-          <article class="lens">
-            <div class="lens-viz">
-              <span class="c-teal">V(A) &minus; V(B)</span>
-              <span class="c-quiet">f<sub>c</sub> = 3.39 kHz (&minus;3 dB)</span>
-            </div>
-            <h3>Virtual differential probes and Bode</h3>
-            <p>Drop zero-loading differential probes across any node pair, with real-time magnitude and phase Bode plots, cursor readouts, and automatic <span class="code">&minus;3 dB</span> bandwidth tracking.</p>
-          </article>
-          <article class="lens">
-            <div class="lens-viz">
-              <span class="c-amber">Rigol_CH2.csv</span>
-              <span class="c-teal">RMSE 1.4%</span>
-            </div>
-            <h3>Hardware-in-the-loop verification</h3>
-            <p>Import CSV captures from Rigol, Keysight, or Digilent Analog Discovery scopes onto the canvas and compute the RMS residual between SPICE theory and the physical build.</p>
-          </article>
+        <div class="sec-head"><h2>Use the VOLT lenses to explain a reading</h2>
+          <p class="lede">Follow one signal from its source to its load. Each lens asks a different question about the same circuit.</p></div>
+        <div class="lenses study-lenses">
+          <article class="lens"><h3>Vision</h3><p>Where are you measuring? Locate VOUT and its ground reference on the schematic. Switch to the breadboard to identify the same component.</p></article>
+          <article class="lens"><h3>Operation</h3><p>What changes over one cycle? Follow the conventional-current arrows and compare the timing of the input and output peaks.</p></article>
+          <article class="lens"><h3>Law</h3><p>Which relationship explains the reading? For a resistive load, use the output RMS voltage and load resistance to calculate average power, then compare with the readout.</p></article>
+          <article class="lens"><h3>Troubleshoot</h3><p>What reading would distinguish two possible causes? Run the normal circuit, predict the effect of an open C1, then apply the fault and check the response.</p></article>
         </div>
       </div>
     </section>
@@ -476,14 +451,14 @@
     <section id="poee" class="band band-deep">
       <div class="wrap">
         <div class="sec-head">
-          <h2>A four-stage loop from hypothesis to hardware</h2>
-          <p class="lede">Choose a stage in the Predict &middot; Simulate &middot; Explain &middot; Verify workflow to see what the student does, what the instructor grades, and a lab where it happens.</p>
+          <h2>How to investigate an unfamiliar circuit</h2>
+          <p class="lede">Follow one active-filter question through all four stages. Select a stage to see what to do and what belongs in your lab notes.</p>
         </div>
         <div class="loop" id="poeeStepperBtns">
-          <button type="button" class="loop-step" data-step="0" aria-pressed="true"><span class="loop-dot"></span><span class="loop-name">Predict</span><span class="loop-sub">Lock the hypothesis</span></button>
-          <button type="button" class="loop-step" data-step="1" aria-pressed="false"><span class="loop-dot"></span><span class="loop-name">Simulate</span><span class="loop-sub">Run the WASM MNA solver</span></button>
-          <button type="button" class="loop-step" data-step="2" aria-pressed="false"><span class="loop-dot"></span><span class="loop-name">Explain</span><span class="loop-sub">Causal analysis</span></button>
-          <button type="button" class="loop-step" data-step="3" aria-pressed="false"><span class="loop-dot"></span><span class="loop-name">Verify</span><span class="loop-sub">Match the bench</span></button>
+          <button type="button" class="loop-step" data-step="0" aria-pressed="true"><span class="loop-dot"></span><span class="loop-name">Predict</span><span class="loop-sub">Make a prediction</span></button>
+          <button type="button" class="loop-step" data-step="1" aria-pressed="false"><span class="loop-dot"></span><span class="loop-name">Simulate</span><span class="loop-sub">Compare two readings</span></button>
+          <button type="button" class="loop-step" data-step="2" aria-pressed="false"><span class="loop-dot"></span><span class="loop-name">Explain</span><span class="loop-sub">Account for the change</span></button>
+          <button type="button" class="loop-step" data-step="3" aria-pressed="false"><span class="loop-dot"></span><span class="loop-name">Verify</span><span class="loop-sub">Test a new condition</span></button>
         </div>
         <div id="poeeStepDetail" class="loop-detail" aria-live="polite"></div>
       </div>
@@ -493,49 +468,16 @@
     <section id="engine" class="band">
       <div class="wrap">
         <div class="sec-head">
-          <h2>Desktop-class ngspice-46 accuracy at browser speed</h2>
-          <p class="lede">The ngspice-46 WebAssembly solver, device models, MathLive equations, and optional AI tutoring all run cleanly from one self-contained Studio file with zero server queue.</p>
+          <h2>Choose an analysis in Full Studio</h2>
+          <p class="lede">Match the analysis to the quantity you want to observe.</p>
         </div>
         <div class="cols3">
           <div class="spec">
-            <span class="spec-tag c-teal">ngspice-46 WASM</span>
-            <h3>Browser-native MNA solver</h3>
-            <p>Full ngspice-46 compiled to WebAssembly with Newton-Raphson nonlinear iteration and Gear or trapezoidal adaptive timestepping, running entirely client-side.</p>
+            <h3>DC operating point</h3><p>Find node voltages and branch currents with fixed sources. Use the readings to check a transistor’s bias before applying a signal.</p>
           </div>
-          <div class="spec">
-            <span class="spec-tag c-cobalt">ngspice &amp; SPICE3</span>
-            <h3>Full SPICE compatibility</h3>
-            <p>Supports <span class="code">.TRAN</span>, <span class="code">.AC</span>, <span class="code">.DC</span>, <span class="code">.OP</span>, <span class="code">.PARAM</span>, <span class="code">.STEP</span>, and <span class="code">.MEASURE</span>, with pre-bundled BSIM, Ebers-Moll, and op-amp macromodels.</p>
-          </div>
-          <div class="spec">
-            <span class="spec-tag c-amber">Offline-first</span>
-            <h3>Zero IT friction</h3>
-            <p>Runs on Chromebooks, iPads, macOS, Windows, and Linux with instant launch from a single HTML bundle, local persistence, and one-click export for lab partners.</p>
-          </div>
+          <div class="spec"><h3>Transient response</h3><p>Watch voltage change with time. Use the oscilloscope to read a charging interval, peak-to-peak voltage, or ripple period.</p></div>
+          <div class="spec"><h3>Small-signal AC sweep</h3><p>Read gain and phase across frequency. For a low-pass filter, locate the point 3 dB below its passband gain.</p></div>
         </div>
-      </div>
-    </section>
-
-    <!-- Lab library -->
-    <section id="library" class="band band-surface">
-      <div class="wrap">
-        <div class="lib-head">
-          <div>
-            <h2>Lab templates ready for your curriculum</h2>
-            <p class="lib-sub">Preview any topology in the live workbench or inspect its SPICE netlist immediately.</p>
-            <div style="margin-top:0.75rem">
-              <button type="button" class="btn btn-line" data-open="launchModal">Templates &amp; .cir import</button>
-            </div>
-          </div>
-          <div class="chips" id="libFilterBar" aria-label="Filter labs">
-            <button type="button" class="lib-filter" data-cat="all" aria-pressed="true">All</button>
-            <button type="button" class="lib-filter" data-cat="analog" aria-pressed="false">Analog &amp; op-amps</button>
-            <button type="button" class="lib-filter" data-cat="filters" aria-pressed="false">Filters &amp; AC</button>
-            <button type="button" class="lib-filter" data-cat="semi" aria-pressed="false">Semiconductors</button>
-            <button type="button" class="lib-filter" data-cat="power" aria-pressed="false">Power electronics</button>
-          </div>
-        </div>
-        <div id="libGrid" class="lib-grid"></div>
       </div>
     </section>
 
@@ -563,24 +505,24 @@
     <section id="educators" class="band band-surface">
       <div class="wrap">
         <div class="edu-head">
-          <h2>Scale rigorous circuits labs without grading bottlenecks</h2>
+          <h2>What to look for in student work</h2>
           <button type="button" class="btn btn-solid" data-open="pilotModal">Request an academic pilot</button>
         </div>
         <div class="cols3">
           <div class="spec">
-            <span class="spec-tag c-teal">LTI 1.3 integration</span>
-            <h3>LMS auto-grading</h3>
-            <p>Native gradebook passback for Canvas, Blackboard, and Moodle. Automatically checks DC bias points, cutoff frequencies, and guided reflection rubrics.</p>
+            <span class="spec-tag c-teal">Course submissions</span>
+            <h3>Review student work</h3>
+            <p>Students can save their project and submit it through a course assignment. Instructors can reopen the circuit to review component values and probe placement.</p>
           </div>
           <div class="spec">
-            <span class="spec-tag c-cobalt">Academic integrity</span>
-            <h3>Parameter randomization</h3>
-            <p>Assign unique E24 resistor and capacitor seeds per student ID, so every learner solves their own circuit while instructors grade against one master rubric.</p>
+            <span class="spec-tag c-cobalt">Experimental design</span>
+            <h3>Check the comparison</h3>
+            <p>Look for two readings with units, the setting that changed, and the quantities held fixed. A scope trace should identify the measured node and reference.</p>
           </div>
           <div class="spec">
-            <span class="spec-tag c-amber">Portfolio export</span>
-            <h3>One-click lab reports</h3>
-            <p>Students export timestamped PDF and CSV bundles with vector schematics, breadboard layouts, scope captures, HIL residuals, and step-by-step explanations.</p>
+            <span class="spec-tag c-amber">Circuit reasoning</span>
+            <h3>Read the explanation</h3>
+            <p>Ask students to connect the direction of change to a circuit relationship and cite a reading that supports or challenges their original prediction.</p>
           </div>
         </div>
 
@@ -620,12 +562,12 @@
               <p>Studio runs an unmodified build of ngspice-46, compiled to WebAssembly. ngspice is free software under the Modified BSD license, with a few components under other open-source licenses such as LGPL. The full notices ship with Studio and are listed in the <a href="THIRD-PARTY-NOTICES.txt">open-source licenses and attribution</a>. Questions: <a href="mailto:support@vectraspice.com">support@vectraspice.com</a>.</p>
             </details>
             <details>
-              <summary>Does VectraSPICE work offline and protect student privacy (FERPA)?</summary>
-              <p>All circuit simulation runs locally on the student&rsquo;s device through WebAssembly. No student netlists are sent to third-party servers, and the LTI 1.3 integration is FERPA and GDPR compliant.</p>
+              <summary>Which features work offline?</summary>
+              <p>The downloaded Studio includes its circuit simulator. Optional online AI services require a network connection. Instructors can turn off AI for a classroom activity.</p>
             </details>
             <details>
               <summary>How does oscilloscope CSV import work for HIL verification?</summary>
-              <p>Students drag and drop raw CSV exports from Rigol, Keysight, Tektronix, or Digilent Analog Discovery scopes. VectraSPICE aligns the trigger phase and computes the exact RMS residual against the SPICE trace.</p>
+              <p>In Verify, upload time (seconds) and Vout (volts), optionally with Vin between them. Use the rising input zero crossing for a sine wave or the rising edge for a square wave as t = 0. The workbench compares each sample with its model at that time and reports RMS error in volts and as a percentage of model RMS when defined.</p>
             </details>
             <details>
               <summary>Can VectraSPICE replace desktop LTspice in introductory and junior EE courses?</summary>
@@ -633,7 +575,7 @@
             </details>
             <details>
               <summary>Is there a cost for a course or department?</summary>
-              <p>No. VectraSPICE is free for students, educators and departments, with no seat licenses or IT fees. Individual educators can run a free full-semester pilot for up to 120 students with LTI 1.3 and VOLT enabled.</p>
+              <p>No. VectraSPICE is free for students, educators and departments, with no seat licenses or IT fees. Individual educators can run a free full-semester pilot for up to 120 students with VOLT enabled.</p>
             </details>
           </div>
         </div>
@@ -648,7 +590,7 @@
           <p>Launch the full ngspice-46 WebAssembly studio directly in your browser, or load a starter template into the workbench.</p>
         </div>
         <div class="actions">
-          <a href="VectraSPICE.html" class="btn btn-light">Launch Full Studio</a>
+          <a data-studio-link href="VectraSPICE.html" class="btn btn-light">Launch Full Studio</a>
           <button type="button" class="btn btn-clear" data-open="pilotModal">Request a pilot</button>
         </div>
       </div>
@@ -661,12 +603,13 @@
         <div>
           <svg class="logo" viewBox="0 0 280 56" role="img" aria-label="VectraSPICE"><use href="#vs-logo" /></svg>
           <p>Engineering-grade browser SPICE simulation, synchronized breadboarding, and VOLT visual diagnostics for universities and hardware teams.</p>
+          <p class="foot-contact">Built and maintained by Dr. Gon Namkoong, Professor, Department of Electrical and Computer Engineering, Old Dominion University.</p>
           <p class="foot-contact">Questions or support: <a href="mailto:support@vectraspice.com">support@vectraspice.com</a></p>
         </div>
         <nav class="foot-links" aria-label="Footer">
-          <a href="VectraSPICE.html">Full Studio</a>
+          <a data-studio-link href="VectraSPICE.html">Full Studio</a>
           <a href="#workbench">Workbench</a>
-          <a href="#volt">VOLT engine</a>
+          <a href="#volt">VOLT lenses</a>
           <a href="#poee">Guided loop</a>
           <a href="#library">Lab library</a>
           <a href="#benchmarks">Benchmarks</a>
@@ -678,10 +621,10 @@
         </nav>
       </div>
       <div class="foot-base">
-        <span>&copy; 2026 VectraSPICE Labs. All rights reserved.</span>
-        <span class="mono">VectraSPICE v1.1 &middot; ngspice-46 WASM &middot; Client-Side MNA</span>
+        <span>&copy; 2026 Gon Namkoong. All rights reserved.</span>
+        <span class="mono">VectraSPICE v0.18 &middot; ngspice-46 WASM &middot; Client-Side MNA</span>
       </div>
-      <p class="foot-legal">Simulation runs on <a href="https://ngspice.sourceforge.io/" rel="noopener">ngspice</a>, free software by the ngspice team, used under its Modified BSD license. Some ngspice components carry other open-source licenses. See the <a href="THIRD-PARTY-NOTICES.txt">open-source licenses and attribution</a>. VectraSPICE is not affiliated with or endorsed by the ngspice project.</p>
+      <p class="foot-legal">VectraSPICE was developed by Dr. Gon Namkoong at Old Dominion University. Its circuit simulation engine is powered by <a href="https://ngspice.sourceforge.io/" rel="noopener">ngspice</a>-46, compiled to WebAssembly. Third-party software is distributed under its <a href="THIRD-PARTY-NOTICES.txt">respective licenses</a>. VectraSPICE is not affiliated with or endorsed by the ngspice project.</p>
     </div>
   </footer>
 
@@ -692,7 +635,7 @@
       <button type="button" class="modal-x" data-close aria-label="Close">&times;</button>
     </div>
     <div class="modal-body">
-      <a href="VectraSPICE.html" class="studio-launch-card">
+      <a data-studio-link href="VectraSPICE.html" class="studio-launch-card">
         <span>
           <span class="opt-title">Open Full VectraSPICE Studio (ngspice-46 WASM)</span>
           <span class="opt-meta">Full schematic editor, 830-pt breadboard, Detective Probe &amp; AI tutor</span>
@@ -702,16 +645,16 @@
       <p class="modal-sub">Or load an interactive starter topology into the homepage workbench:</p>
       <div class="opts">
         <button type="button" class="opt" data-load-topo="lpf"><span><span class="opt-title">Active low-pass filter (TL072)</span><span class="opt-meta">f_c = 3.39 kHz, Av = -4.7 V/V</span></span><span class="opt-go">Load &rarr;</span></button>
-        <button type="button" class="opt" data-load-topo="rc"><span><span class="opt-title">RC transient step network</span><span class="opt-meta">&tau; = 47 &mu;s, step &amp; AC response</span></span><span class="opt-go">Load &rarr;</span></button>
+        <button type="button" class="opt" data-load-topo="rc"><span><span class="opt-title">RC transient step network</span><span class="opt-meta">&tau; = 31.3 &mu;s with the default 2 k&Omega; load</span></span><span class="opt-go">Load &rarr;</span></button>
         <button type="button" class="opt" data-load-topo="bjt"><span><span class="opt-title">Common-emitter BJT stage (2N2222)</span><span class="opt-meta">Small-signal gain and collector loading</span></span><span class="opt-go">Load &rarr;</span></button>
       </div>
       <input id="cirFileInput" type="file" accept=".cir,.sp,.spice,.asc,.txt" class="sr-only" />
       <div id="cirDropzone" class="drop" role="button" tabindex="0" aria-label="Drop or choose a SPICE netlist file">
         <span class="drop-title">Drop a SPICE .cir/.sp netlist or basic LTspice .asc schematic here, or click to browse</span>
-        <span id="cirUploadStatus" class="drop-status">Supports standard ngspice/SPICE3 netlists and basic LTspice .asc schematics</span>
+        <span id="cirUploadStatus" class="drop-status">Preview the file contents here. Open the file in Full Studio to simulate.</span>
       </div>
       <div style="margin-top:0.5rem;text-align:right">
-        <button type="button" id="btnSampleCir" class="inline-link">Load a sample .cir netlist instead &rarr;</button>
+        <a data-studio-link href="VectraSPICE.html?example=sallen-key" class="inline-link">Open the Sallen-Key filter in Full Studio &rarr;</a>
       </div>
     </div>
   </dialog>
@@ -744,17 +687,17 @@
           <div>
             <label for="pilotLms">LMS platform</label>
             <select id="pilotLms">
-              <option>Canvas (LTI 1.3)</option>
+              <option>Canvas</option>
               <option>Blackboard</option>
               <option>Moodle</option>
               <option>Standalone</option>
             </select>
           </div>
         </div>
-        <button type="submit" class="btn btn-solid">Submit pilot request</button>
+        <button type="submit" class="btn btn-solid">Prepare pilot email</button>
       </form>
       <div id="pilotSuccess" class="success hidden" role="status">
-        <strong>Pilot request confirmed.</strong> Our academic engineering team has provisioned your sandbox invite and LTI 1.3 key.
+        Send the prepared request from your email application.
       </div>
     </div>
   </dialog>

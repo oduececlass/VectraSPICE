@@ -9,6 +9,10 @@ Static homepage for VectraSPICE, served by GitHub Pages from `index.html`.
 3. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, then **Save**.
 4. After a minute the site is live at `https://<your-username>.github.io/VectraSPICE/`.
 
+## Attribution
+
+VectraSPICE was developed by Dr. Gon Namkoong at Old Dominion University. Its circuit simulation engine is powered by ngspice-46, compiled to WebAssembly. Third-party software is distributed under its respective licenses. See `THIRD-PARTY-NOTICES.txt`.
+
 `.nojekyll` tells GitHub Pages to serve the files as they are, without running Jekyll.
 
 The site is plain HTML, CSS and JavaScript with no build step. Only the fonts load from Google Fonts.
