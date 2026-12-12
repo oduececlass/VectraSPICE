@@ -989,7 +989,10 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     if (w <= 0 || h <= 0) return;
     ctx.fillStyle = C.bg;
     ctx.fillRect(0, 0, w, h);
-    if (!state.hasRun) return;
+    if (!state.hasRun) {
+      label('Press Run (or Space) to start the simulation.', w / 2, h / 2, C.label, 'center');
+      return;
+    }
     const m = previewModel();
     if (m.missingReference) {
       label('Open ground jumper: reconnect the reference to display waveforms.', 16, h / 2, C.label);
@@ -1045,6 +1048,8 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
   function launchTopology(topo, scroll = true) {
     if (!TOPOLOGIES[topo]) return;
     if (topo !== state.topo) clearCapture();
+    // Keep a running simulation running when the student switches circuits.
+    const wasRunning = state.running;
     resetRun();
     state.topo = topo;
     state.amp = topo === 'bjt' ? 0.01 : DEFAULTS.amp;
@@ -1057,6 +1062,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     const nextWave = topo === 'rc' ? 'square' : 'sine';
     state.wave = nextWave;
     setPressed('.wave-btn', (b) => b.dataset.wave === nextWave);
+    if (wasRunning) setRunning(true);
     setStage('predict');
     if (scroll) document.querySelector('.topo-btn[aria-pressed="true"]').focus({preventScroll:true});
     if (scroll) $('workbench').scrollIntoView({ behavior: motionPreference.matches ? 'auto' : 'smooth', block: 'start' });
