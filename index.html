@@ -21,11 +21,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/site.css?v=20261212" />
+  <link rel="stylesheet" href="assets/css/site.css?v=20261212f" />
   <link rel="stylesheet" href="assets/css/workbench.css?v=20261212" />
   <script src="assets/js/schematic.js?v=20261212" defer></script>
-  <script src="assets/js/workbench.js?v=20261212b" defer></script>
-  <script src="assets/js/site.js?v=20261212" defer></script>
+  <script src="assets/js/workbench.js?v=20261212d" defer></script>
+  <script src="assets/js/gallery-simulation.js?v=20261212h" defer></script>
+  <script src="assets/js/site.js?v=20261212g" defer></script>
+  <script src="assets/js/preview.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workbench">Skip to live workbench</a>
@@ -53,7 +55,7 @@
         <a href="#workbench">Workbench</a>
         <a href="#volt">VOLT lenses</a>
         <a href="#videos">Videos</a>
-        <a href="#library">Lab library</a>
+        <a href="#library">Circuit gallery</a>
         <a href="#educators">Educators</a>
       </nav>
       <div class="nav-cta">
@@ -82,7 +84,7 @@
       <a href="#volt">VOLT lenses</a>
       <a href="#videos">Videos</a>
       <a href="#poee">Guided loop</a>
-      <a href="#library">Lab library</a>
+      <a href="#library">Circuit gallery</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="#educators">Educators</a>
       <div class="btns">
@@ -99,18 +101,46 @@
       <div class="wrap">
         <div class="hero-grid">
           <div class="hero-copy">
-            <h1>How does one change affect a circuit?</h1>
-            <p class="hero-lede">Choose a question, predict what the circuit will do, and test it with two readings. Use the schematic to explain what changed.</p>
-            <div class="actions"><button type="button" data-load-topo="lpf" class="btn btn-solid">Start with the filter</button>
-              <a href="#library" class="btn btn-line">Browse circuit labs</a></div>
+            <div class="lab-label"><svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true"><path d="M0 9h6l4-7 6 14 4-7h8" fill="none" stroke="currentColor" stroke-width="2"/></svg>Interactive circuit lab</div>
+            <h1>Change one value.<br><span>See the response.</span></h1>
+            <p class="hero-lede">Predict how a circuit will behave, then test it in your browser. Compare waveforms and trace each reading back to the schematic and breadboard.</p>
+            <div class="actions">
+              <button type="button" data-load-topo="lpf" class="btn btn-solid">Start filter lab <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+              <a href="#library" class="btn btn-line">View gallery</a>
+            </div>
           </div>
-          <nav class="study-picker" aria-label="Choose a guided investigation">
-            <h2>Choose an investigation</h2>
-            <button type="button" data-load-topo="lpf"><span><strong>Active low-pass filter</strong><small>How does frequency affect gain?</small></span><span aria-hidden="true">→</span></button>
-            <button type="button" data-load-topo="rc"><span><strong>RC step response</strong><small>How does a load change charging time?</small></span><span aria-hidden="true">→</span></button>
-            <button type="button" data-load-topo="bjt"><span><strong>Common-emitter amplifier</strong><small>How does collector loading affect gain?</small></span><span aria-hidden="true">→</span></button>
-          </nav>
+          <figure class="filter-preview" aria-labelledby="scope-title">
+            <figcaption id="scope-title">Active low-pass filter <span>Preview</span></figcaption>
+            <div class="scope-plot">
+              <svg viewBox="0 0 500 180" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 90H500M250 0V180" stroke="#99c6cb" opacity=".42" stroke-dasharray="3 4"/>
+                <path id="trace-in" stroke="#ffbe68"/>
+                <path id="trace-out" stroke="#48efcf"/>
+              </svg>
+              <div class="scope-key"><span>Input</span><span>Output</span></div>
+            </div>
+            <div class="scope-controls">
+              <label for="preview-hz">Frequency <output id="preview-frequency" for="preview-hz"></output></label>
+              <input id="preview-hz" type="range" min="500" max="15000" step="100" value="5000">
+              <span>Gain <output id="preview-gain" for="preview-hz"></output></span>
+            </div>
+          </figure>
         </div>
+        <nav class="study-picker" aria-label="Choose a guided investigation">
+          <h2>Choose an investigation</h2>
+          <button type="button" data-load-topo="lpf">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 28V5M3 28h26M5 8h8c7 0 7 14 15 15"/></svg>
+            <span><strong>Active low-pass filter</strong><small>How does frequency affect gain?</small></span><span aria-hidden="true">→</span>
+          </button>
+          <button type="button" data-load-topo="rc">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 28V5M3 28h26M4 26Q7 7 28 7"/></svg>
+            <span><strong>RC step response</strong><small>How does a load affect charging time?</small></span><span aria-hidden="true">→</span>
+          </button>
+          <button type="button" data-load-topo="bjt">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 5v22M2 16h6m0-4 14-7V2M8 20l14 7v3m-6-3h6l-2-6"/></svg>
+            <span><strong>Common-emitter amplifier</strong><small>How does collector load affect gain?</small></span><span aria-hidden="true">→</span>
+          </button>
+        </nav>
         <div class="wb-caption"><h2>Guided workbench</h2>
           <span class="wb-keys"><kbd>X</kbd> X-ray · <kbd>T</kbd> Thermal · <kbd>P</kbd> Diff probe · <kbd>Space</kbd> Run or pause</span>
         </div>
@@ -143,9 +173,9 @@
           </div>
           <div class="wb-tools">
             <div class="wb-group">
-              <button type="button" id="btnRunPause" class="tool-btn" aria-pressed="false" title="Run or pause simulation (Space)">
+              <button type="button" id="btnRunPause" class="tool-btn" aria-pressed="true" title="Run or pause simulation (Space)">
                 <span class="run-dot" aria-hidden="true"></span>
-                <span id="runPauseLabel">Run</span>
+                <span id="runPauseLabel">Pause</span>
               </button>
               <button type="button" id="btnVoltXray" title="VOLT: Vision, Operation, Law, and Troubleshoot" class="switch" aria-pressed="true"><span class="track" aria-hidden="true"></span>VOLT X-ray</button>
               <button type="button" id="btnFlowMotion" class="switch" aria-pressed="true"><span class="track" aria-hidden="true"></span>Animation</button>
@@ -370,8 +400,8 @@
       <div class="wrap">
         <div class="lib-head">
           <div>
-            <h2>Choose a circuit by what you want to learn</h2>
-            <p class="lib-sub">Each activity names the measurement you will use. The first three open in the guided workbench. The remaining three open in Full Studio.</p>
+            <h2>Circuit gallery</h2>
+            <p class="lib-sub">Simulate a circuit with a simplified model, or open a guided lab or Studio example for further analysis.</p>
             <div style="margin-top:0.75rem">
               <button type="button" class="btn btn-line" data-open="launchModal">Templates &amp; file preview</button>
             </div>
@@ -383,6 +413,7 @@
             <button type="button" class="lib-filter" data-cat="semi" aria-pressed="false">Semiconductors</button>
             <button type="button" class="lib-filter" data-cat="power" aria-pressed="false">Power electronics</button>
           </div>
+          <button id="galleryMotion" type="button" class="btn btn-line">Play previews</button>
         </div>
         <div id="libGrid" class="lib-grid"></div>
       </div>
@@ -611,7 +642,7 @@
           <a href="#workbench">Workbench</a>
           <a href="#volt">VOLT lenses</a>
           <a href="#poee">Guided loop</a>
-          <a href="#library">Lab library</a>
+          <a href="#library">Circuit gallery</a>
           <a href="#benchmarks">Benchmarks</a>
           <a href="#videos">Videos</a>
           <button type="button" data-open="docsModal">Docs</button>
@@ -629,6 +660,44 @@
   </footer>
 
   <!-- Launch Studio / Templates -->
+  <dialog id="galleryModal" class="modal gallery-modal" aria-labelledby="galleryTitle">
+    <div class="gallery-head">
+      <h2 id="galleryTitle"></h2>
+      <button type="button" class="modal-x" data-close aria-label="Close schematic">&times;</button>
+    </div>
+    <div class="gallery-sheet" tabindex="0" aria-label="Schematic preview">
+      <img id="galleryImage" alt="">
+    </div>
+    <section id="gallerySimulation" hidden aria-label="Interactive circuit simulation">
+      <div class="sim-result">
+        <div class="sim-between"><strong id="simQuantity"></strong><span id="simSpan"></span></div>
+        <div class="sim-plot">
+          <div><span id="simHigh"></span><span id="simLow"></span></div>
+          <svg viewBox="0 0 800 100" preserveAspectRatio="none" aria-hidden="true">
+            <path id="simReference" fill="none" stroke="#4ce6cf" opacity=".35" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            <path id="simCurve" pathLength="1" fill="none" stroke="#4ce6cf" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            <line id="simMarker" y1="0" y2="100" stroke="#ffc878" stroke-width="3" vector-effect="non-scaling-stroke"/>
+          </svg>
+        </div>
+        <output id="simReading" for="simValue"></output>
+      </div>
+      <div class="sim-settings">
+        <div class="sim-between"><strong>Model simulation</strong><button type="button" class="link-btn" id="simRun">Pause</button></div>
+        <label for="simValue" class="sim-between"><span id="simParameter"></span><output id="simSetting" for="simValue"></output></label>
+        <input id="simValue" type="range">
+        <p id="simNote"></p>
+        <button type="button" class="link-btn" id="simReset">Reset</button>
+      </div>
+    </section>
+    <div class="gallery-tools">
+      <button class="btn btn-solid" type="button" id="simToggle" aria-controls="gallerySimulation" aria-expanded="false">Simulate</button>
+      <button class="btn btn-line" id="galleryZoom" type="button" aria-pressed="false">Zoom in</button>
+      <button class="btn btn-line" id="galleryPrev" type="button" aria-label="Previous schematic">←</button>
+      <span id="galleryIndex" aria-live="polite"></span>
+      <button class="btn btn-line" id="galleryNext" type="button" aria-label="Next schematic">→</button>
+    </div>
+  </dialog>
+
   <dialog id="launchModal" class="modal" aria-labelledby="launchTitle">
     <div class="modal-head">
       <h3 id="launchTitle">VectraSPICE Studio &amp; Templates</h3>
