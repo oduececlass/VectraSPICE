@@ -21578,10 +21578,11 @@ async function scopeRun(){
  const groundError=scopeGroundError();if(groundError){ui.scope={msg:groundError};ui.bode=null;renderScope();return}
  if(plan.msg){ui.scope={msg:plan.msg};ui.bode=null;renderScope();return}
  ui.scope={...(ui.scope&&ui.scope.ok?ui.scope:{}),busy:true};if(!spiceCache.has(plan.netlist))renderScope();
- try{const[br,tr]=await Promise.all([spice(plan.netlist),plan.twin?spice(plan.twin.netlist).catch(()=>null):null]);if(serial!==scSerial)return;ui.scope=scopeMeasure(plan,br,tr);try{checkPrediction()}catch{}}
+ try{const[br,tr]=await Promise.all([spice(plan.netlist),plan.twin?spice(plan.twin.netlist).catch(()=>null):null]);if(serial!==scSerial)return;ui.scope=scopeMeasure(plan,br,tr);bindFlowWave(ui.scope,plan,br);try{checkPrediction()}catch{}}
  catch(e){if(serial!==scSerial)return;ui.scope={msg:'Simulation failed: '+e.message}}
  if(ui.bode&&ui.bode.ok&&ui.bode.key!==bodeKey())ui.bode=null;
  renderScope();
+ renderBoardFlow();
  if(ui.scope.ok&&ui.scope.leds.length)ledAnim();
  if(bodeAfterScope&&ui.scope.ok){bodeAfterScope=false;bodeRun()}
 }
@@ -21595,9 +21596,11 @@ let animRaf=0,animT0=0,animLast=0;
 function ledAnim(){
  if(animRaf)return;animT0=performance.now();
  const step=now=>{animRaf=0;const sc=ui.scope;
-  if(!ui.open||!ui.power||!sc||!sc.ok||!sc.leds||!sc.leds.length){if(ui.ledNow){ui.ledNow=null;if(ui.open&&!ui.drag)renderAllLight()}return}
+  if(!ui.open||!ui.power||!sc||!sc.ok||!sc.leds||(!sc.leds.length&&!(activeFlowWave()&&flowCanPlay()))){if(ui.ledNow){ui.ledNow=null;if(ui.open&&!ui.drag)renderAllLight()}return}
   animRaf=requestAnimationFrame(step);if(now-animLast<33)return;animLast=now;
-  const f=sc.G.freq,span=(sc.P||2)/f,tt=sc.t0+((now-animT0)/1000*ledSpeed(f))%span,t=sc.t;let lo=sc.i0,hi=t.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(t[m]<tt)lo=m;else hi=m}
+  const f=sc.G.freq,span=sc.t1-sc.t0||(sc.P||2)/f,tt=sc.t0+((now-animT0)/1000*ledSpeed(f))%span,t=sc.t;let lo=sc.i0,hi=t.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(t[m]<tt)lo=m;else hi=m}
+  paintFlowSample(lo);
+  if(!sc.leds.length){ui.ledNow=null;return}
   ui.ledNow=new Map(sc.leds.map(l=>[l.id,l.i[lo]]));ui.playFrac=(t[lo]-sc.t0)/(sc.t1-sc.t0||1);
   if(!ui.drag)paintLeds()};
  animRaf=requestAnimationFrame(step);
@@ -22134,11 +22137,43 @@ const bbCurrentLayer=$('bbCurrentFlowLayer');
 const bbReducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let bbLastFlowMarkup='';
 const bbFlowCache=new WeakMap();
-function breadboardCurrentPaths(solution){
- if(bbFlowCache.has(solution))return bbFlowCache.get(solution);
+// Use the scope's actual ngspice branch samples. A DC operating point
+// alone cannot show current through a coupling capacitor or blinking LED.
+const bbWaveFlows=new WeakMap();
+function bindFlowWave(scope,plan,result){
+ const sol=ui.res;
+ if(!sol?.out||!scope.ok||!(scope.t1>scope.t0)||scope.G.wave==='dc')return;
+ const vectors=new Map(result.vectors.map(v=>[v.name,v.re])),branches=[];
+ for(const c of sol.tmp.components){
+  const values=vectors.get(plan.cur.get(c.id));
+  if(!values||values.length!==scope.t.length)continue;
+  const key=p=>ekey({c:c.id,p});
+  if(c.type==='opamp')branches.push({a:null,b:key(2),values});
+  else if(LIB[c.type]?.pins.length===2)branches.push({a:key(0),b:key(1),values});
+ }
+ if(!branches.length)return;
+ const base=window.CS12.pinInjections(sol.out.res);
+ bbWaveFlows.set(scope,{sol,branches,base,index:scope.i0});
+}
+function activeFlowWave(){
+ const wave=bbWaveFlows.get(ui.scope);
+ return wave&&wave.sol===ui.res?wave:null;
+}
+function flowCanPlay(){
+ return bbShowCurrent&&ui.power&&ui.open&&!ui.drag&&!S().faultChallenge?.active&&
+  bbCurrentLayer.classList.contains('bb-motion-enabled')&&!doc.documentElement.matches('.rs-xray-off,.rs-xray-static');
+}
+function breadboardCurrentPaths(solution,wave){
+ if(!wave&&bbFlowCache.has(solution))return bbFlowCache.get(solution);
  const graph=new Map(),strips=new Map(),injections=new Map(),components=[];
  const s=S(),partById=new Map(s.parts.map(part=>['bb_'+part.id,part]));
- const pinCurrent=window.CS12.pinInjections(solution.out.res);
+ const pinCurrent=wave?new Map(wave.base):window.CS12.pinInjections(solution.out.res);
+ if(wave)for(const {a,b,values} of wave.branches){
+  const i=values[wave.index];
+  if(!Number.isFinite(i))continue;
+  if(a!==null)pinCurrent.set(a,-i);
+  pinCurrent.set(b,i);
+ }
  function use(id){
   if(graph.has(id))return;
   graph.set(id,[]);
@@ -22200,13 +22235,13 @@ function breadboardCurrentPaths(solution){
  }
  for(const node of graph.keys())if(!visitOrder.has(node))visit(node,null);
  const result={paths,components};
- bbFlowCache.set(solution,result);
+ if(!wave)bbFlowCache.set(solution,result);
  return result;
 }
-function breadboardCurrentMarkup(){
+function breadboardCurrentMarkup(frame){
  const solution=ui.res;
  if(!bbShowCurrent||!ui.power||!solution?.out||ui.drag||S().faultChallenge?.active||doc.documentElement.classList.contains('rs-xray-off'))return '';
- const {paths,components}=breadboardCurrentPaths(solution);
+ const {paths,components}=frame||breadboardCurrentPaths(solution,activeFlowWave());
  const jumpers=new Map([...gD.querySelectorAll('g.bb-wire-g[data-wid]')].map(group=>[group.dataset.wid,group.querySelector('path[data-wid]')]));
  const out=[];
  for(const edge of [...paths,...components.map(part=>({...part,component:true}))]){
@@ -22231,6 +22266,32 @@ function breadboardCurrentMarkup(){
  return out.join('');
 }
 
+function renderBoardFlow(frame){
+ if(!frame&&activeFlowWave()&&flowCanPlay())ledAnim();
+ const flow=breadboardCurrentMarkup(frame);
+ // Board refreshes also update probes and labels. Keep unchanged current paths
+ // mounted so their animations continue while those overlays are redrawn.
+ if(flow!==bbLastFlowMarkup){
+  bbLastFlowMarkup=flow;
+  const now=doc.timeline?.currentTime??performance.now();
+  bbCurrentLayer.style.setProperty('--bb-flow-clock',-now+'ms');
+  bbCurrentLayer.innerHTML=flow;
+ }
+}
+function paintFlowSample(index){
+ const wave=activeFlowWave();
+ if(!wave||!flowCanPlay()||index===wave.index)return;
+ wave.index=index;
+ const frame=breadboardCurrentPaths(wave.sol,wave);
+ const edges=[...frame.paths,...frame.components];
+ // Retain moving SVG paths across samples until a branch stops or reverses.
+ const groups=bbCurrentLayer.children;
+ if(groups.length!==edges.length||edges.some((e,i)=>{
+  const d=groups[i].dataset;
+  return d.from!==e.a||d.to!==e.b||Math.sign(+d.amps)!==Math.sign(e.current);
+ }))renderBoardFlow(frame);
+ else edges.forEach((e,i)=>groups[i].dataset.amps=e.current);
+}
 function renderOverlay(){
  let o='';const cn=connectivity(),s=S();
  const activeSol=(ui.acPeakRes&&ui.acPeakRes.out)?ui.acPeakRes:ui.res;
@@ -22286,15 +22347,7 @@ function renderOverlay(){
  if(ui.wireFrom&&!ui.drag){const a=posOf(ui.wireFrom),b=(wTarget&&posOf(wTarget))||(ui.hover&&posOf(ui.hover))||ui.cursor;if(a&&b)o+=`<path d="${bbRoute([a,...(ui.wireBends||[]),b])}" fill="none" stroke="${ui.wireColor==='auto'?'#2f9e44':ui.wireColor}" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round" pointer-events="none"/>`+hi([ui.wireFrom],'#39dfc4')}
  if(ui.drag&&ui.drag.kind==='wire'){const a=posOf(ui.drag.from),b=(wTarget&&posOf(wTarget))||(ui.hover&&posOf(ui.hover))||ui.drag.at;if(a&&b)o+=`<path d="${bbRoute([a,...(ui.wireBends||[]),b])}" fill="none" stroke="${ui.wireColor==='auto'?'#2f9e44':ui.wireColor}" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round" pointer-events="none"/>`+hi([ui.drag.from],'#39dfc4')}
  if(ui.drag&&ui.drag.kind==='rehome'&&ui.drag.at){o+=`<circle cx="${ui.drag.at.x}" cy="${ui.drag.at.y}" r="5" fill="#39dfc4" pointer-events="none"/>`}
- const flow=breadboardCurrentMarkup();
- // Board refreshes also update probes and labels. Keep unchanged current paths
- // mounted so their animations continue while those overlays are redrawn.
- if(flow!==bbLastFlowMarkup){
-  bbLastFlowMarkup=flow;
-  const now=doc.timeline?.currentTime??performance.now();
-  bbCurrentLayer.style.setProperty('--bb-flow-clock',-now+'ms');
-  bbCurrentLayer.innerHTML=flow;
- }
+ renderBoardFlow();
  gO.innerHTML=o+guideOverlay();
  // info chip
  const chip=$('bbChip');
@@ -23732,11 +23785,12 @@ const sharedStyle=doc.createElement('style');sharedStyle.textContent='#bbChatPan
   const xBtn=doc.createElement('button');xBtn.type='button';xBtn.id='bbXrayBtn';xBtn.textContent='Inside strips (X-Ray)';xBtn.title='Show how holes are connected inside the breadboard (5-hole terminal strips and power rails)';
   const flowBtn=doc.createElement('button');
   flowBtn.type='button';flowBtn.id='bbCurrentFlowBtn';flowBtn.textContent='Current flow';
-  flowBtn.title='Show conventional DC current on the powered breadboard';flowBtn.setAttribute('aria-pressed',String(bbShowCurrent));flowBtn.classList.toggle('on',bbShowCurrent);
+  flowBtn.title='Show conventional current from the scope waveform or DC operating point';flowBtn.setAttribute('aria-pressed',String(bbShowCurrent));flowBtn.classList.toggle('on',bbShowCurrent);
   const motionBtn=doc.createElement('button');
   motionBtn.type='button';motionBtn.id='bbFlowMotionBtn';motionBtn.textContent='Animate current';
   function setMotion(enabled){
    bbCurrentLayer.classList.toggle('bb-motion-enabled',enabled);
+   if(enabled&&activeFlowWave()&&flowCanPlay())ledAnim();
    motionBtn.setAttribute('aria-pressed',String(enabled));motionBtn.classList.toggle('on',enabled);
   }
   setMotion(!bbReducedMotion.matches);
@@ -23745,10 +23799,11 @@ const sharedStyle=doc.createElement('style');sharedStyle.textContent='#bbChatPan
   flowBtn.onclick=()=>{
    bbShowCurrent=!bbShowCurrent;
    motionBtn.hidden=!bbShowCurrent;
+   if(bbShowCurrent)setMotion(true);
    flowBtn.setAttribute('aria-pressed',String(bbShowCurrent));
    flowBtn.classList.toggle('on',bbShowCurrent);
    renderOverlay();
-   if(bbShowCurrent)showHint(ui.power?'Current flow shows the DC operating point.':'Turn on breadboard power to see DC current flow.',3500);
+   if(bbShowCurrent)showHint(!ui.power?'Turn on breadboard power to see current flow.':activeFlowWave()?'Current follows the simulated waveform.':bbCurrentLayer.childElementCount?'Showing conventional DC current.':'No measurable DC current. Check the supply and return path, or run a function generator for AC.',4000);
   };
   tb.append(flowBtn,motionBtn);
   const vBtn=doc.createElement('button');vBtn.type='button';vBtn.id='bbLiveValBtn';vBtn.textContent='Live V & I badges';vBtn.title='Show live node voltages and component ΔV / current on the breadboard when powered';
@@ -26576,7 +26631,7 @@ if(resume)setTimeout(async()=>{try{
 #csResearch code{font:12px ui-monospace,Consolas,monospace;background:#eef3f6;padding:1px 4px;border-radius:3px}
 /* study conditions, applied as classes on <html> */
 #bbCurrentFlowLayer .bb-flow-track{fill:none;stroke:var(--cs-flow-edge,#33321f);stroke-width:4.4;stroke-linecap:round;opacity:.78}
-#bbCurrentFlowLayer .bb-flow-motion{fill:none;stroke:var(--cs-flow-green,#ffdf67);stroke-width:2.8;stroke-linecap:round;stroke-dasharray:3 13;animation:bb-flow-dash .56s linear var(--bb-flow-clock,0ms) infinite}
+#bbCurrentFlowLayer .bb-flow-motion{fill:none;stroke:var(--cs-flow-green,#ffdf67);stroke-width:2.8;stroke-linecap:round;stroke-dasharray:3 13;animation:bb-flow-dash .38s linear var(--bb-flow-clock,0ms) infinite}
 #bbCurrentFlowLayer .bb-flow-motion.reverse{animation-direction:reverse}
 #bbCurrentFlowLayer .bb-flow-arrow{fill:var(--cs-flow-green,#ffe076);stroke:var(--cs-flow-edge,#332b11);stroke-width:.9;stroke-linejoin:round}
 @keyframes bb-flow-dash{from{stroke-dashoffset:0}to{stroke-dashoffset:-16}}
