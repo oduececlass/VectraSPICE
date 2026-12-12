@@ -1160,7 +1160,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
   }
 
   function syncMotionDefault() {
-    allowCurrentMotion = !motionPreference.matches;
+    allowCurrentMotion = true;
     $('btnFlowMotion').setAttribute('aria-pressed', String(allowCurrentMotion));
   }
 
@@ -1328,6 +1328,7 @@ function bands(R){if(!(R>0))return null;let e=Math.floor(Math.log10(R))-1,sig=Ma
     const schematicObserver = new IntersectionObserver(([entry]) => { schematicVisible = entry.isIntersecting; });
     schematicObserver.observe($('schematicSvg'));
     resizeCanvas();
+    setRunning(true);
     updateWorkbench();
     requestAnimationFrame(animate);
   }

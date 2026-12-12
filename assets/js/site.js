@@ -76,53 +76,79 @@
   }
 
   // ---------------------------------------------------------------------
-  // Lab library, each card with a unique trace of its circuit's behaviour
+  // Gallery schematics exported from the workbench and Studio example library.
   // ---------------------------------------------------------------------
   const LAB_LIBRARY = [
-    { cat: 'analog', topo: 'lpf', glyph: 'lpf', title: 'Active first-order low-pass filter', diff: 'Intermediate', time: '45 min', goal: 'Use a frequency comparison to explain how feedback capacitance changes gain.' },
-    { cat: 'filters', topo: 'rc', glyph: 'rc', title: 'RC transient step and time constant', diff: 'Introductory', time: '30 min', goal: 'Relate the faster or slower output edge to the resistance seen by the capacitor.' },
-    { cat: 'semi', topo: 'bjt', glyph: 'bjt', title: 'Common-emitter BJT amplifier', diff: 'Intermediate', time: '60 min', goal: 'Use two collector loads to explain the change in small-signal voltage gain.' },
-    { cat: 'analog', studio: 'scale', glyph: 'diffamp', title: 'Bridge sensor and instrumentation amplifier', diff: 'Advanced', time: '55 min', goal: 'Relate a small voltage difference across the bridge to the amplifier output.' },
-    { cat: 'power', studio: 'buck', glyph: 'buck', title: 'Buck converter switching and ripple', diff: 'Advanced', time: '50 min', goal: 'Compare the switching waveform with the filtered output and measure the output ripple.' },
-    { cat: 'semi', studio: 'rectifier', glyph: 'rectifier', title: 'Diode bridge rectifier and ripple', diff: 'Introductory', time: '35 min', goal: 'Identify the charging peaks and measure the capacitor voltage drop between them.' },
+    { cat: 'analog', topo: 'lpf', title: 'Active first-order low-pass filter', diff: 'Intermediate', time: '45 min', goal: 'Use a frequency comparison to explain how feedback capacitance changes gain.' },
+    { cat: 'filters', topo: 'rc', title: 'RC transient step and time constant', diff: 'Introductory', time: '30 min', goal: 'Relate the faster or slower output edge to the resistance seen by the capacitor.' },
+    { cat: 'semi', topo: 'bjt', title: 'Common-emitter BJT amplifier', diff: 'Intermediate', time: '60 min', goal: 'Use two collector loads to explain the change in small-signal voltage gain.' },
+    { cat: 'analog', studio: 'scale', title: 'Bridge sensor and instrumentation amplifier', diff: 'Advanced', time: '55 min', goal: 'Relate a small voltage difference across the bridge to the amplifier output.' },
+    { cat: 'power', studio: 'buck', title: 'Buck converter switching and ripple', diff: 'Advanced', time: '50 min', goal: 'Compare the switching waveform with the filtered output and measure the output ripple.' },
+    { cat: 'semi', studio: 'rectifier', title: 'Diode bridge rectifier and ripple', diff: 'Introductory', time: '35 min', goal: 'Identify the charging peaks and measure the capacitor voltage drop between them.' },
+    { cat: 'analog', studio: 'mixer', title: 'Audio mixer', goal: 'Follow two audio signals through a summing amplifier and compare their contributions to the output.' },
+    { cat: 'filters', studio: 'sallen-key', title: 'Sallen–Key low-pass filter', goal: 'Trace the gain through the cutoff region of a second-order filter.' },
+    { cat: 'semi', studio: 'gpio-led', title: 'Transistor LED driver', goal: 'Compare the current at the control pin with the current through the LED.' },
+    { cat: 'power', studio: 'boost', title: 'Boost converter', goal: 'Follow the inductor current as the converter steps 5 V up to 12 V.' },
+    { cat: 'filters', studio: 'rlc-tuner', title: 'AM radio tuner', goal: 'Find the frequency where the series RLC circuit draws the most current.' },
+    { cat: 'analog', studio: 'night-light', title: 'Automatic night light', goal: 'Explore how the light sensor sets the voltage at the comparator input.' },
   ];
 
-  const W = 320, H = 88;
-  function polyline(fn, color, width, dash = '') {
-    const pts = [];
-    for (let x = 0; x <= W; x += 3) pts.push(`${x},${fn(x).toFixed(1)}`);
-    return `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round" ${dash ? `stroke-dasharray="${dash}"` : ''} />`;
-  }
-  const GRID = Array.from({ length: 7 }, (_, i) => `<line x1="${(i + 1) * 40}" y1="0" x2="${(i + 1) * 40}" y2="${H}" stroke="rgba(148,175,172,.12)" />`).join('')
-    + `<line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="rgba(148,175,172,.25)" />`;
+  let galleryItems = [];
+  let galleryIndex = 0;
+  const schematicPath = lab => 'assets/images/gallery/' + (lab.topo || lab.studio) + '.svg';
 
-  const GLYPHS = {
-    lpf: polyline((x) => 22 + 52 / (1 + Math.exp(-(x - 190) / 26)), '#2ad4c7', 2.4)
-      + '<line x1="190" y1="8" x2="190" y2="80" stroke="#f5a524" stroke-dasharray="3 3" />',
-    rc: polyline((x) => (x < 40 ? 72 : 72 - 54 * (1 - Math.exp(-(x - 40) / 46))), '#2ad4c7', 2.4)
-      + polyline((x) => (x < 40 ? 72 : 18), '#6d97ff', 1.6, '4 4'),
-    bjt: polyline((x) => 44 - 10 * Math.sin(x / 22), '#6d97ff', 1.8)
-      + polyline((x) => 44 + 30 * Math.sin(x / 22), '#2ad4c7', 2.4),
-    diffamp: polyline((x) => 46 + 18 * Math.sin(x / 7) + 6 * Math.sin(x / 28), '#6d97ff', 1.4, '3 3')
-      + polyline((x) => 44 - 24 * Math.sin(x / 28), '#2ad4c7', 2.4),
-    buck: polyline((x) => ((x % 48) < 22 ? 16 : 74), '#6d97ff', 1.4, '2 2')
-      + polyline((x) => 38 + 4 * (((x % 48) < 22) ? ((x % 48) / 22 - 0.5) : (0.5 - ((x % 48) - 22) / 26)), '#f5a524', 2.3),
-    rectifier: polyline((x) => 70 - 48 * Math.abs(Math.sin(x / 36)), '#6d97ff', 1.5, '4 3')
-      + polyline((x) => {
-        const s = Math.abs(Math.sin(x / 36));
-        return 70 - Math.max(48 * s, 38 + 8 * Math.exp(-((x % 113) / 60)));
-      }, '#2ad4c7', 2.4),
-  };
+  function zoomGallery(zoom) {
+    if (zoom && !$('gallerySimulation').hidden) $('simToggle').click();
+    $('galleryImage').classList.toggle('zoomed', zoom);
+    $('galleryZoom').setAttribute('aria-pressed', String(zoom));
+    $('galleryZoom').textContent = zoom ? 'Fit image' : 'Zoom in';
+  }
+
+  function showSchematic(index) {
+    galleryIndex = (index + galleryItems.length) % galleryItems.length;
+    const lab = galleryItems[galleryIndex];
+    zoomGallery(false);
+    $('galleryTitle').textContent = lab.title;
+    $('galleryImage').src = schematicPath(lab);
+    $('galleryImage').alt = lab.title + ' schematic';
+    $('galleryIndex').textContent = (galleryIndex + 1) + ' / ' + galleryItems.length;
+    $('galleryPrev').disabled = $('galleryNext').disabled = galleryItems.length === 1;
+    window.gallerySimulation(lab.topo || lab.studio, true);
+    openModal('galleryModal');
+    $('galleryModal').scrollTop = 0;
+  }
+
+  $('galleryPrev').onclick = () => showSchematic(galleryIndex - 1);
+  $('galleryNext').onclick = () => showSchematic(galleryIndex + 1);
+  $('galleryZoom').onclick = () => zoomGallery(!$('galleryImage').classList.contains('zoomed'));
+  $('libGrid').addEventListener('click', event => {
+    const preview = event.target.closest('[data-preview]');
+    if (preview) showSchematic(Number(preview.dataset.preview));
+  });
 
   function renderLabLibrary(filter) {
-    const items = filter === 'all' ? LAB_LIBRARY : LAB_LIBRARY.filter((l) => l.cat === filter);
-    $('libGrid').innerHTML = items.map((l) => `
+    galleryItems = filter === 'all' ? LAB_LIBRARY : LAB_LIBRARY.filter((l) => l.cat === filter);
+    $('libGrid').innerHTML = galleryItems.map((l, i) => `
       <article class="lab">
-        <div class="lab-viz"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${GRID}${GLYPHS[l.glyph]}</svg></div>
+        <button type="button" class="lab-viz" data-preview="${i}" aria-label="View ${l.title} simulation" aria-haspopup="dialog">
+          <img loading="lazy" src="${schematicPath(l)}" alt="">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+        </button>
+        <button type="button" class="lab-trace" data-preview="${i}" aria-label="View ${l.title} waveform" aria-haspopup="dialog" tabindex="-1">
+          <span></span>
+          <svg data-trace="${l.topo || l.studio}" viewBox="0 0 800 100" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="#56e6d0" stroke-width="2">
+            <path opacity=".3" vector-effect="non-scaling-stroke"/>
+            <path pathLength="1" vector-effect="non-scaling-stroke"/>
+          </svg>
+        </button>
         <div class="lab-body">
-          <div class="lab-meta"><span class="lvl lvl-${l.diff.toLowerCase()}">${l.diff}</span><span>${l.time}</span></div>
+          <div class="lab-meta"><span>${l.topo ? 'Guided lab' : 'Studio'}</span>
+            ${l.diff ? `<span class="lvl lvl-${l.diff.toLowerCase()}">${l.diff}</span><span>${l.time}</span>` : ''}</div>
           <h3>${l.title}</h3>
           <p class="lab-goal">${l.goal}</p>
+          <button type="button" class="btn btn-solid simulate-lab" data-preview="${i}" aria-haspopup="dialog" aria-label="Simulate ${l.title}">
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3v14l12-7z"/></svg>Simulate
+          </button>
         </div>
         <div class="lab-foot">
           ${l.studio ? `<a class="link-btn" data-studio-link href="VectraSPICE.html?example=${l.studio}">Open circuit in Full Studio &rarr;</a>` : `
@@ -130,6 +156,7 @@
           <button type="button" class="link-btn quiet" data-inspect-netlist="${l.topo}">Inspect netlist</button>`}
         </div>
       </article>`).join('');
+    window.renderGalleryPreviews();
   }
 
   // ---------------------------------------------------------------------
